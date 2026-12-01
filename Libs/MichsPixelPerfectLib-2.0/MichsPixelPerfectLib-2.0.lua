@@ -1,4 +1,4 @@
-local MAJOR, MINOR = "MichsPixelPerfectLib-2.0", 6
+local MAJOR, MINOR = "MichsPixelPerfectLib-2.0", 7
 
 assert(LibStub, MAJOR .. " requires LibStub")
 
@@ -155,13 +155,25 @@ end
 
 local pixelPerfectEventFrame = MichsPixelPerfect.pixelPerfectEventFrame or CreateFrame("Frame")
 MichsPixelPerfect.pixelPerfectEventFrame = pixelPerfectEventFrame
+local updatePending = false
 
 pixelPerfectEventFrame:RegisterEvent("PLAYER_LOGIN")
 pixelPerfectEventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 pixelPerfectEventFrame:RegisterEvent("UI_SCALE_CHANGED")
 pixelPerfectEventFrame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+pixelPerfectEventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 pixelPerfectEventFrame:SetScript("OnEvent", function(_, event)
+	if event == "PLAYER_REGEN_ENABLED" and not updatePending then
+		return
+	end
+
 	C_Timer.After(0, function()
+		if InCombatLockdown() then
+			updatePending = true
+			return
+		end
+
+		updatePending = false
 		RefreshPixelGrid()
 		RunAllUpdateCallbacks(event)
 	end)
