@@ -936,7 +936,7 @@ function DataProvider.Test:GetRaidBuffReminderSpellIds(frame)
 		return classBuffSpellIds, blessingOfTheBronzeSpellIds
 	end
 
-	return RAID_BUFF_REMINDER_CLASS_BUFFS.DRUID, nil
+	return RAID_BUFF_REMINDER_RETAIL_CLASS_BUFFS.DRUID, nil
 end
 
 function DataProvider.Test:GetUnitAuras(frame, filter)
