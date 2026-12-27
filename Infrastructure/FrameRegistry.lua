@@ -149,6 +149,12 @@ function MRF_OnUnitFrameLoad(frame)
 	frame.frameType = frame.frameType or parentFrameType
 	frame.settingsType = frame.settingsType or parentSettingsType
 	frame.dataProvider = addon.Frames.DataProvider.Live
+	frame.widgets = {
+		texts = {},
+		bars = {},
+		indicators = {},
+		icons = {},
+	}
 	frame.managedContainers = {
 		dispels = {},
 	}

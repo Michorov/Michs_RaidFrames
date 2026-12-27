@@ -41,7 +41,9 @@ local function UpdateSettingsCache(frame, settings)
 end
 
 function HealAbsorbs:Ensure(frame)
-	if frame.healAbsorbText then
+	local container = frame.widgets.texts.healAbsorbs
+
+	if container then
 		return
 	end
 
@@ -49,26 +51,28 @@ function HealAbsorbs:Ensure(frame)
 		return
 	end
 
-	local healAbsorbTextFrame = CreateFrame("Frame", nil, frame)
-	healAbsorbTextFrame:SetAllPoints(frame)
-	healAbsorbTextFrame:SetFrameLevel(100)
-	healAbsorbTextFrame.text = healAbsorbTextFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	container = CreateFrame("Frame", nil, frame)
+	container:SetAllPoints(frame)
+	container:SetFrameLevel(100)
+	container.text = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 
-	frame.healAbsorbText = healAbsorbTextFrame
+	frame.widgets.texts.healAbsorbs = container
 end
 
 function HealAbsorbs:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.widgets.texts.healAbsorbs
+
+	if not container then
 		return
 	end
 
 	local cachedSettings = UpdateSettingsCache(frame, settings)
-	local text = frame.healAbsorbText.text
+	local text = container.text
 
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
-		frame.healAbsorbText,
+		container,
 		cachedSettings.anchor,
 		cachedSettings.positionX,
 		cachedSettings.positionY
@@ -78,28 +82,37 @@ function HealAbsorbs:UpdateSettings(frame, settings)
 	text:SetShadowColor(0, 0, 0, 0.9)
 	text:SetShadowOffset(1, -1)
 
-	local color = cachedSettings.color
-	text:SetTextColor(color.r, color.g, color.b, color.a)
+	text:SetTextColor(
+		cachedSettings.color.r,
+		cachedSettings.color.g,
+		cachedSettings.color.b,
+		cachedSettings.color.a
+	)
 end
 
 function HealAbsorbs:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.widgets.texts.healAbsorbs
+
+	if not container then
 		return
 	end
 
 	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
-	local text = frame.healAbsorbText.text
-	local previewVisibility = frame.previewWidgetVisibility
+	local text = container.text
 
-	if not cachedSettings.enabled or (previewVisibility and previewVisibility.healAbsorbsText ~= true) then
+	if not cachedSettings.enabled then
+		text:SetText("")
+		return
+	end
+
+	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.healAbsorbsText ~= true then
 		text:SetText("")
 		return
 	end
 
 	local _, totalHealAbsorbValue = frame.dataProvider:GetHealAbsorbs(frame)
-	totalHealAbsorbValue = totalHealAbsorbValue or 0
 
-	text:SetText(C_StringUtil.TruncateWhenZero(totalHealAbsorbValue))
+	text:SetText(C_StringUtil.TruncateWhenZero(totalHealAbsorbValue or 0))
 	if cachedSettings.abbreviate and text:GetText() then
 		text:SetText(AbbreviateNumbers(totalHealAbsorbValue))
 	end

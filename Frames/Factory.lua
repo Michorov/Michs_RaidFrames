@@ -367,6 +367,12 @@ function Frames:CreatePreviewFrame(parent, settingsType)
 
 	frame.frameType = "preview"
 	frame.settingsType = settingsType
+	frame.widgets = {
+		texts = {},
+		bars = {},
+		indicators = {},
+		icons = {},
+	}
 	frame.unit = nil
 	frame.testName = addon.Utilities:GetUnitDisplayName("player")
 
