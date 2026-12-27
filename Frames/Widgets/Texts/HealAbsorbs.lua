@@ -9,6 +9,14 @@ local HealAbsorbs = addon.Frames.Widgets.Texts.HealAbsorbs
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
+local visibilityCurve
+if select(4, GetBuildInfo()) >= 120200 then
+	visibilityCurve = C_CurveUtil.CreateColorCurve()
+	visibilityCurve:SetType(Enum.LuaCurveType.Step)
+	visibilityCurve:AddPoint(0, CreateColor(1, 1, 1, 0))
+	visibilityCurve:AddPoint(1, CreateColor(1, 1, 1, 1))
+end
+
 local function UpdateSettingsCache(settings)
 	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
@@ -107,8 +115,14 @@ function HealAbsorbs:UpdateState(frame, settings)
 	totalHealAbsorbValue = totalHealAbsorbValue or 0
 
 	local displayText = cachedSettings.abbreviate and AbbreviateNumbers(totalHealAbsorbValue) or tostring(totalHealAbsorbValue)
+	local alpha = totalHealAbsorbValue
+	if visibilityCurve then
+		local color = visibilityCurve:Evaluate(totalHealAbsorbValue)
+		alpha = select(4, color:GetRGBA())
+	end
+
 	frame.healAbsorbText.text:SetText(displayText)
-	frame.healAbsorbText.text:SetAlpha(totalHealAbsorbValue)
+	frame.healAbsorbText.text:SetAlpha(alpha)
 	frame.healAbsorbText.text:Show()
 end
 
