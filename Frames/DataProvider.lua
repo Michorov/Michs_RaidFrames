@@ -545,20 +545,7 @@ function DataProvider.Live:GetHealPrediction(frame)
 		return nil, nil
 	end
 
-	if not CreateUnitHealPredictionCalculator or not UnitGetDetailedHealPrediction then
-		return nil, nil
-	end
-
-	if not frame.healPredictionCalculator then
-		local calculator = CreateUnitHealPredictionCalculator()
-		calculator:SetIncomingHealClampMode(Enum.UnitIncomingHealClampMode.MaximumHealth)
-		calculator:SetHealAbsorbClampMode(Enum.UnitHealAbsorbClampMode.MaximumHealth)
-		frame.healPredictionCalculator = calculator
-	end
-
-	local calculator = frame.healPredictionCalculator
-	UnitGetDetailedHealPrediction(unit, nil, calculator)
-	return calculator:GetIncomingHeals(), calculator:GetMaximumHealth()
+	return UnitGetIncomingHeals(unit), UnitHealthMax(unit)
 end
 
 function DataProvider.Test:GetHealPrediction(frame)
@@ -641,51 +628,14 @@ end
 function DataProvider.Live:GetHealAbsorbs(frame)
 	local unit = frame and frame.unit
 	if type(unit) ~= "string" or unit == "" then
-		return nil, nil
+		return nil
 	end
 
 	if not UnitExists(unit) or UnitCanAttack("player", unit) then
-		return nil, nil
+		return nil
 	end
 
-	local healAbsorbValue
-	local totalHealAbsorbValue
-
-	if CreateUnitHealPredictionCalculator and UnitGetDetailedHealPrediction then
-		frame.healAbsorbCalculator = frame.healAbsorbCalculator or CreateUnitHealPredictionCalculator()
-		local calc = frame.healAbsorbCalculator
-
-		if calc.SetHealAbsorbClampMode then
-			pcall(calc.SetHealAbsorbClampMode, calc, 0)
-		end
-
-		UnitGetDetailedHealPrediction(unit, nil, calc)
-
-		if calc.GetHealAbsorbs then
-			local ok, value = pcall(calc.GetHealAbsorbs, calc)
-			if ok then
-				healAbsorbValue = value
-			end
-		end
-
-		if calc.GetTotalHealAbsorbs then
-			local ok, value = pcall(calc.GetTotalHealAbsorbs, calc)
-			if ok then
-				totalHealAbsorbValue = value
-			end
-		end
-	end
-
-	if healAbsorbValue == nil and UnitGetTotalHealAbsorbs then
-		healAbsorbValue = UnitGetTotalHealAbsorbs(unit)
-		totalHealAbsorbValue = healAbsorbValue
-	end
-
-	if healAbsorbValue == nil then
-		return nil, nil
-	end
-
-	return healAbsorbValue, totalHealAbsorbValue or healAbsorbValue
+	return UnitGetTotalHealAbsorbs(unit)
 end
 
 function DataProvider.Test:GetHealAbsorbs(frame)
@@ -703,7 +653,7 @@ function DataProvider.Test:GetHealAbsorbs(frame)
 	local index = frame and frame.testHealAbsorbIndex or 1
 	index = ((index - 1) % #healAbsorbSamples) + 1
 
-	return healAbsorbSamples[index], healAbsorbSamples[index]
+	return healAbsorbSamples[index]
 end
 
 function DataProvider.Live:GetRole(frame)

@@ -110,7 +110,7 @@ function HealAbsorbs:UpdateState(frame, settings)
 		return
 	end
 
-	local _, totalHealAbsorbValue = frame.dataProvider:GetHealAbsorbs(frame)
+	local totalHealAbsorbValue = frame.dataProvider:GetHealAbsorbs(frame)
 
 	text:SetText(C_StringUtil.TruncateWhenZero(totalHealAbsorbValue or 0))
 	if cachedSettings.abbreviate and text:GetText() then
