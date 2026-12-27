@@ -6,6 +6,8 @@ addon.Frames.Widgets.Texts = addon.Frames.Widgets.Texts or {}
 addon.Frames.Widgets.Texts.Power = addon.Frames.Widgets.Texts.Power or {}
 
 local Power = addon.Frames.Widgets.Texts.Power
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local eventsRegistered = nil
@@ -16,25 +18,24 @@ local UNIT_EVENTS = {
 	"UNIT_DISPLAYPOWER",
 }
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
-
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local texts = widgets.texts or {}
 	local powerText = texts.powerText or {}
 	local position = powerText.position or {}
 	local color = powerText.color or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
-	settingsCache[settings] = {
+	local result = {
 		enabled = powerText.enabled == true,
 		healerOnly = powerText.healerOnly == true,
 		format = powerText.format or "abbreviated",
 		anchor = powerText.anchor or "BOTTOM",
 		colorByPowerType = powerText.colorByPowerType == true,
-		positionX = addon.Utilities:ToPixels(position.x or 0),
-		positionY = addon.Utilities:ToPixels(position.y or 1),
+		positionX = scaler:ToUI(position.x),
+		positionY = scaler:ToUI(position.y or 1),
 		font = addon.Styles.Fonts:Resolve(powerText.lsmFont),
-		size = powerText.size or 10,
+		fontSize = scaler:ToUI(powerText.size or 10),
 		outline = powerText.outline or "",
 		color = {
 			r = color.r or 1,
@@ -43,6 +44,9 @@ local function UpdateSettingsCache(settings)
 			a = color.a or 1,
 		},
 	}
+
+	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateEvents()
@@ -110,28 +114,22 @@ function Power:UpdateSettings(frame, settings)
 		return
 	end
 
-	UpdateSettingsCache(settings)
-
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
 
-	local cachedSettings = settingsCache[settings]
 	local text = frame.powerText.text
-	local scaledPositionX = frame.dataProvider:Scale(frame, cachedSettings.positionX)
-	local scaledPositionY = frame.dataProvider:Scale(frame, cachedSettings.positionY)
-	local scaledFontSize = frame.dataProvider:ScaleFont(frame, cachedSettings.size)
-
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
 		frame.powerText,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(scaledPositionX),
-		addon.Utilities:ToUI(scaledPositionY)
+		cachedSettings.positionX,
+		cachedSettings.positionY
 	)
 
-	text:SetFont(cachedSettings.font, scaledFontSize, cachedSettings.outline)
+	text:SetFont(cachedSettings.font, cachedSettings.fontSize, cachedSettings.outline)
 	text:SetShadowColor(0, 0, 0, 0.9)
 	text:SetShadowOffset(1, -1)
 
@@ -143,11 +141,7 @@ function Power:UpdateState(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.powerText ~= true then
 		frame.powerText.text:Hide()
@@ -181,4 +175,8 @@ function Power:Init()
 		settingsReason = "powerTextSettingsChanged",
 		stateReason = "powerStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("powerTextSettingsChanged")
+	end)
 end

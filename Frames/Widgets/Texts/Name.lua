@@ -6,16 +6,18 @@ addon.Frames.Widgets.Texts = addon.Frames.Widgets.Texts or {}
 addon.Frames.Widgets.Texts.Name = addon.Frames.Widgets.Texts.Name or {}
 
 local Name = addon.Frames.Widgets.Texts.Name
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local texts = widgets.texts or {}
 	local name = texts.name or {}
 	local position = name.position or {}
 	local color = name.color or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 	local profile = addon.Database:GetProfile()
 	local core = (profile and profile.core) or {}
 	local font = name.lsmFont
@@ -26,8 +28,8 @@ local function UpdateSettingsCache(settings)
 
 	local result = {
 		anchor = name.anchor or "TOPLEFT",
-		positionX = addon.Utilities:ToPixels(position.x or 2),
-		positionY = addon.Utilities:ToPixels(position.y or -2),
+		positionX = scaler:ToUI(position.x or 2),
+		positionY = scaler:ToUI(position.y or -2),
 		classColor = name.classColor == true,
 		color = {
 			r = color.r or 1,
@@ -36,20 +38,17 @@ local function UpdateSettingsCache(settings)
 			a = color.a or 1,
 		},
 		font = addon.Styles.Fonts:Resolve(font),
-		size = name.size or 12,
+		fontSize = scaler:ToUI(name.size or 12),
 		outline = addon.Utilities:NormalizeFontOutline(name.outline),
 		truncate = name.truncate == true,
 		maxLength = name.maxLength or 12,
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
-local function ApplyNameColor(text, frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+local function ApplyNameColor(text, frame, cachedSettings)
 	local c = cachedSettings.color
 
 	if not cachedSettings.classColor then
@@ -121,35 +120,27 @@ function Name:Ensure(frame)
 end
 
 function Name:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	local text = frame.name.text
-
-	local scaledPositionX = frame.dataProvider:Scale(frame, cachedSettings.positionX)
-	local scaledPositionY = frame.dataProvider:Scale(frame, cachedSettings.positionY)
-	local scaledFontSize = frame.dataProvider:ScaleFont(frame, cachedSettings.size)
 
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
 		frame.name,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(scaledPositionX),
-		addon.Utilities:ToUI(scaledPositionY)
+		cachedSettings.positionX,
+		cachedSettings.positionY
 	)
 
-	text:SetFont(cachedSettings.font, scaledFontSize, cachedSettings.outline)
+	text:SetFont(cachedSettings.font, cachedSettings.fontSize, cachedSettings.outline)
 	text:SetShadowColor(0, 0, 0, 0.9)
 	text:SetShadowOffset(1, -1)
-	ApplyNameColor(text, frame, settings)
+	ApplyNameColor(text, frame, cachedSettings)
 end
 
 function Name:UpdateState(frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	local name = frame.name
 
@@ -203,7 +194,7 @@ function Name:UpdateState(frame, settings)
 	end
 
 	name.text:SetText(displayName)
-	ApplyNameColor(name.text, frame, settings)
+	ApplyNameColor(name.text, frame, cachedSettings)
 	name:Show()
 end
 
@@ -213,4 +204,8 @@ function Name:Init()
 		settingsReason = "nameSettingsChanged",
 		stateReason = "nameStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("nameSettingsChanged")
+	end)
 end

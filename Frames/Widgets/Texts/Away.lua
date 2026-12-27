@@ -6,6 +6,8 @@ addon.Frames.Widgets.Texts = addon.Frames.Widgets.Texts or {}
 addon.Frames.Widgets.Texts.Away = addon.Frames.Widgets.Texts.Away or {}
 
 local Away = addon.Frames.Widgets.Texts.Away
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local afkStartedAtByUnit = {}
@@ -69,21 +71,21 @@ local function ClearAfkStart(unit)
 	StopTickerIfIdle()
 end
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local texts = widgets.texts or {}
 	local away = texts.away or {}
 	local position = away.position or {}
 	local color = away.color or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
 	local result = {
 		enabled = away.enabled ~= false,
 		anchor = away.anchor or "CENTER",
-		positionX = addon.Utilities:ToPixels(position.x or 0),
-		positionY = addon.Utilities:ToPixels(position.y or -18),
+		positionX = scaler:ToUI(position.x),
+		positionY = scaler:ToUI(position.y or -18),
 		font = addon.Styles.Fonts:Resolve(away.lsmFont),
-		size = away.size or 10,
+		fontSize = scaler:ToUI(away.size or 10),
 		outline = addon.Utilities:NormalizeFontOutline(away.outline),
 		color = {
 			r = color.r or 1,
@@ -94,6 +96,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 function Away:Ensure(frame)
@@ -117,24 +120,19 @@ function Away:UpdateSettings(frame, settings)
 		return
 	end
 
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 	local text = frame.awayText.text
-
-	local scaledPositionX = frame.dataProvider:Scale(frame, cachedSettings.positionX)
-	local scaledPositionY = frame.dataProvider:Scale(frame, cachedSettings.positionY)
-	local scaledFontSize = frame.dataProvider:ScaleFont(frame, cachedSettings.size)
 
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
 		frame.awayText,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(scaledPositionX),
-		addon.Utilities:ToUI(scaledPositionY)
+		cachedSettings.positionX,
+		cachedSettings.positionY
 	)
 
-	text:SetFont(cachedSettings.font, scaledFontSize, cachedSettings.outline)
+	text:SetFont(cachedSettings.font, cachedSettings.fontSize, cachedSettings.outline)
 	text:SetShadowColor(0, 0, 0, 0.9)
 	text:SetShadowOffset(1, -1)
 
@@ -147,10 +145,7 @@ function Away:UpdateState(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 	local text = frame.awayText.text
 	local unit = frame.unit
 
@@ -205,4 +200,8 @@ function Away:Init()
 		settingsReason = "awayTextSettingsChanged",
 		stateReason = "awayStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("awayTextSettingsChanged")
+	end)
 end

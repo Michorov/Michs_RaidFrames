@@ -6,27 +6,28 @@ addon.Frames.Widgets.Texts = addon.Frames.Widgets.Texts or {}
 addon.Frames.Widgets.Texts.Health = addon.Frames.Widgets.Texts.Health or {}
 
 local Health = addon.Frames.Widgets.Texts.Health
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
-
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local texts = widgets.texts or {}
 	local healthText = texts.healthText or {}
 	local position = healthText.position or {}
 	local color = healthText.color or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
-	settingsCache[settings] = {
+	local result = {
 		enabled = healthText.enabled == true,
 		format = healthText.format or "abbreviated",
 		anchor = healthText.anchor or "CENTER",
 		classColor = healthText.classColor == true,
-		positionX = addon.Utilities:ToPixels(position.x or 0),
-		positionY = addon.Utilities:ToPixels(position.y or 0),
+		positionX = scaler:ToUI(position.x),
+		positionY = scaler:ToUI(position.y),
 		font = addon.Styles.Fonts:Resolve(healthText.lsmFont),
-		size = healthText.size or 16,
+		fontSize = scaler:ToUI(healthText.size or 16),
 		outline = healthText.outline or "",
 		color = {
 			r = color.r or 1,
@@ -35,6 +36,9 @@ local function UpdateSettingsCache(settings)
 			a = color.a or 1,
 		},
 	}
+
+	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateColor(frame, cachedSettings)
@@ -77,24 +81,18 @@ function Health:UpdateSettings(frame, settings)
 		return
 	end
 
-	UpdateSettingsCache(settings)
-
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 	local text = frame.healthText.text
-	local scaledPositionX = frame.dataProvider:Scale(frame, cachedSettings.positionX)
-	local scaledPositionY = frame.dataProvider:Scale(frame, cachedSettings.positionY)
-	local scaledFontSize = frame.dataProvider:ScaleFont(frame, cachedSettings.size)
-
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
 		frame.healthText,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(scaledPositionX),
-		addon.Utilities:ToUI(scaledPositionY)
+		cachedSettings.positionX,
+		cachedSettings.positionY
 	)
 
-	text:SetFont(cachedSettings.font, scaledFontSize, cachedSettings.outline)
+	text:SetFont(cachedSettings.font, cachedSettings.fontSize, cachedSettings.outline)
 	text:SetShadowColor(0, 0, 0, 0.9)
 	text:SetShadowOffset(1, -1)
 
@@ -106,11 +104,7 @@ function Health:UpdateState(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.healthText ~= true then
 		frame.healthText.text:Hide()
@@ -134,4 +128,8 @@ function Health:Init()
 		settingsReason = "healthTextSettingsChanged",
 		stateReason = "healthStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("healthTextSettingsChanged")
+	end)
 end
