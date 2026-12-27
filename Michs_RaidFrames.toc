@@ -34,7 +34,7 @@ Locales/zhCN.lua
 Locales/zhTW.lua
 
 # Helpers
-Libraries.lua
+Utilities/Libraries.lua
 Utilities.lua
 Utilities/Utilities.xml
 Database.lua

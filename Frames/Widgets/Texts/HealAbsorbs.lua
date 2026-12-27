@@ -6,33 +6,27 @@ addon.Frames.Widgets.Texts = addon.Frames.Widgets.Texts or {}
 addon.Frames.Widgets.Texts.HealAbsorbs = addon.Frames.Widgets.Texts.HealAbsorbs or {}
 
 local HealAbsorbs = addon.Frames.Widgets.Texts.HealAbsorbs
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
-local visibilityCurve
-if select(4, GetBuildInfo()) >= 120200 then
-	visibilityCurve = C_CurveUtil.CreateColorCurve()
-	visibilityCurve:SetType(Enum.LuaCurveType.Step)
-	visibilityCurve:AddPoint(0, CreateColor(1, 1, 1, 0))
-	visibilityCurve:AddPoint(1, CreateColor(1, 1, 1, 1))
-end
-
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local texts = widgets.texts or {}
 	local healAbsorbs = texts.healAbsorbs or {}
 	local position = healAbsorbs.position or {}
 	local color = healAbsorbs.color or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
 	local result = {
 		enabled = healAbsorbs.enabled == true,
 		abbreviate = healAbsorbs.abbreviate ~= false,
 		anchor = healAbsorbs.anchor or "CENTER",
-		positionX = addon.Utilities:ToPixels(position.x or 0),
-		positionY = addon.Utilities:ToPixels(position.y or 0),
+		positionX = scaler:ToUI(position.x),
+		positionY = scaler:ToUI(position.y),
 		font = addon.Styles.Fonts:Resolve(healAbsorbs.lsmFont),
-		size = healAbsorbs.size or 10,
+		fontSize = scaler:ToUI(healAbsorbs.size or 10),
 		outline = addon.Utilities:NormalizeFontOutline(healAbsorbs.outline, "OUTLINE"),
 		color = {
 			r = color.r or 1,
@@ -43,22 +37,24 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 function HealAbsorbs:Ensure(frame)
+	if frame.healAbsorbText then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.healAbsorbText then
-		local healAbsorbTextFrame = CreateFrame("Frame", nil, frame)
-		healAbsorbTextFrame:SetAllPoints(frame)
-		healAbsorbTextFrame:SetFrameLevel(100)
-		healAbsorbTextFrame.text = healAbsorbTextFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		healAbsorbTextFrame.text:Hide()
+	local healAbsorbTextFrame = CreateFrame("Frame", nil, frame)
+	healAbsorbTextFrame:SetAllPoints(frame)
+	healAbsorbTextFrame:SetFrameLevel(100)
+	healAbsorbTextFrame.text = healAbsorbTextFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 
-		frame.healAbsorbText = healAbsorbTextFrame
-	end
+	frame.healAbsorbText = healAbsorbTextFrame
 end
 
 function HealAbsorbs:UpdateSettings(frame, settings)
@@ -66,29 +62,24 @@ function HealAbsorbs:UpdateSettings(frame, settings)
 		return
 	end
 
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 	local text = frame.healAbsorbText.text
-
-	local scaledPositionX = frame.dataProvider:Scale(frame, cachedSettings.positionX)
-	local scaledPositionY = frame.dataProvider:Scale(frame, cachedSettings.positionY)
-	local scaledFontSize = frame.dataProvider:ScaleFont(frame, cachedSettings.size)
 
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
 		frame.healAbsorbText,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(scaledPositionX),
-		addon.Utilities:ToUI(scaledPositionY)
+		cachedSettings.positionX,
+		cachedSettings.positionY
 	)
 
-	text:SetFont(cachedSettings.font, scaledFontSize, cachedSettings.outline)
+	text:SetFont(cachedSettings.font, cachedSettings.fontSize, cachedSettings.outline)
 	text:SetShadowColor(0, 0, 0, 0.9)
 	text:SetShadowOffset(1, -1)
 
-	local c = cachedSettings.color
-	text:SetTextColor(c.r, c.g, c.b, c.a)
+	local color = cachedSettings.color
+	text:SetTextColor(color.r, color.g, color.b, color.a)
 end
 
 function HealAbsorbs:UpdateState(frame, settings)
@@ -96,34 +87,22 @@ function HealAbsorbs:UpdateState(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
+	local text = frame.healAbsorbText.text
+	local previewVisibility = frame.previewWidgetVisibility
 
-	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.healAbsorbsText ~= true then
-		frame.healAbsorbText.text:Hide()
-		return
-	end
-
-	if not cachedSettings.enabled then
-		frame.healAbsorbText.text:Hide()
+	if not cachedSettings.enabled or (previewVisibility and previewVisibility.healAbsorbsText ~= true) then
+		text:SetText("")
 		return
 	end
 
 	local _, totalHealAbsorbValue = frame.dataProvider:GetHealAbsorbs(frame)
 	totalHealAbsorbValue = totalHealAbsorbValue or 0
 
-	local displayText = cachedSettings.abbreviate and AbbreviateNumbers(totalHealAbsorbValue) or tostring(totalHealAbsorbValue)
-	local alpha = totalHealAbsorbValue
-	if visibilityCurve then
-		local color = visibilityCurve:Evaluate(totalHealAbsorbValue)
-		alpha = select(4, color:GetRGBA())
+	text:SetText(C_StringUtil.TruncateWhenZero(totalHealAbsorbValue))
+	if cachedSettings.abbreviate and text:GetText() then
+		text:SetText(AbbreviateNumbers(totalHealAbsorbValue))
 	end
-
-	frame.healAbsorbText.text:SetText(displayText)
-	frame.healAbsorbText.text:SetAlpha(alpha)
-	frame.healAbsorbText.text:Show()
 end
 
 function HealAbsorbs:Init()
@@ -132,4 +111,8 @@ function HealAbsorbs:Init()
 		settingsReason = "healAbsorbsTextSettingsChanged",
 		stateReason = "healAbsorbsStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("healAbsorbsTextSettingsChanged")
+	end)
 end

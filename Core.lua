@@ -6,6 +6,7 @@ local function InitializeAddon()
 
 	addon.Database:Initialize()
 	addon.Utilities.PixelPerfect:SetGlobalScale(addon.Database:GetProfile().core.uiScale)
+	addon.PixelPerfectLiveScaler:SetGlobalScale(addon.Database:GetProfile().core.uiScale)
 	addon.Locale:Initialize()
 
 	local flushCallback = addon.Updater:CreateFlushCallback()
