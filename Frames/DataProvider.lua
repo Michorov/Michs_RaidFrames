@@ -563,47 +563,7 @@ function DataProvider.Live:GetAbsorbs(frame)
 		return nil, nil
 	end
 
-	local maxHealth = UnitHealthMax(unit)
-	if not maxHealth then
-		return nil, nil
-	end
-
-	local absorbValue
-
-	if CreateUnitHealPredictionCalculator and UnitGetDetailedHealPrediction then
-		frame.absorbCalculator = frame.absorbCalculator or CreateUnitHealPredictionCalculator()
-		local calc = frame.absorbCalculator
-
-		if calc.SetAbsorbClampMode then
-			pcall(calc.SetAbsorbClampMode, calc, 0)
-		end
-
-		UnitGetDetailedHealPrediction(unit, nil, calc)
-
-		if calc.GetAbsorbs then
-			local ok, value = pcall(calc.GetAbsorbs, calc)
-			if ok then
-				absorbValue = value
-			end
-		end
-
-		if absorbValue == nil and calc.GetTotalAbsorbs then
-			local ok, value = pcall(calc.GetTotalAbsorbs, calc)
-			if ok then
-				absorbValue = value
-			end
-		end
-	end
-
-	if absorbValue == nil and UnitGetTotalAbsorbs then
-		absorbValue = UnitGetTotalAbsorbs(unit)
-	end
-
-	if absorbValue == nil then
-		return nil, nil
-	end
-
-	return absorbValue, maxHealth
+	return UnitGetTotalAbsorbs(unit), UnitHealthMax(unit)
 end
 
 function DataProvider.Test:GetAbsorbs(frame)
