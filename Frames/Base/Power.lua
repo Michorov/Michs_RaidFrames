@@ -5,6 +5,8 @@ addon.Frames.Base = addon.Frames.Base or {}
 addon.Frames.Base.Power = addon.Frames.Base.Power or {}
 
 local Power = addon.Frames.Base.Power
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local eventsRegistered
@@ -32,7 +34,7 @@ local POWER_COLORS = {
 	ESSENCE = { r = 0.00, g = 0.80, b = 0.85, a = 1.0 },
 }
 
-local function UpdateSettingsCache(settings)
+local function UpdateSettingsCache(frame, settings)
 	local power = settings.power
 	local texture = power.lsmTexture
 
@@ -42,15 +44,14 @@ local function UpdateSettingsCache(settings)
 
 	texture = texture or "M-SolidDarker"
 
-	local heightPx = addon.Utilities.PixelPerfect:Scale(power.height)
-	local borderSizePx = addon.Utilities.PixelPerfect:Scale(math.min(1, power.borderThicknessPx))
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
 	settingsCache[settings] = {
 		enabled = power.enabled,
 		healerOnly = power.healerOnly,
 		texture = texture,
-		heightUI = addon.Utilities.PixelPerfect:ToUI(heightPx),
-		borderSizeUI = addon.Utilities.PixelPerfect:ToUI(borderSizePx),
+		heightUI = scaler:ToUI(power.height),
+		borderSizeUI = scaler:ToUI(math.min(1, power.borderThicknessPx)),
 	}
 end
 
@@ -123,7 +124,7 @@ function Power:UpdateSettings(frame, settings)
 		return
 	end
 
-	UpdateSettingsCache(settings)
+	UpdateSettingsCache(frame, settings)
 
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
@@ -154,7 +155,7 @@ function Power:UpdateState(frame, settings)
 	end
 
 	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
+		UpdateSettingsCache(frame, settings)
 	end
 
 	local cachedSettings = settingsCache[settings]
@@ -188,4 +189,8 @@ function Power:Init()
 		settingsReason = "powerSettingsChanged",
 		stateReason = "powerStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("powerSettingsChanged")
+	end)
 end
