@@ -1,4 +1,4 @@
-## Interface: 16001, 120105
+## Interface: 16001, 120107, 120200
 ## Title: Mich's RaidFrames
 ## Category: Mich's Toolkit
 ## Notes: Custom Party & Raid Frames for group play
