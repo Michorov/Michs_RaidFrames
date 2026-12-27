@@ -70,7 +70,7 @@ local function UpdateEvents()
 	end
 end
 
-local function UpdateColor(frame, cachedSettings, powerToken)
+local function UpdateColor(text, cachedSettings, powerToken)
 	local color = cachedSettings.color
 	local r = color.r
 	local g = color.g
@@ -90,40 +90,47 @@ local function UpdateColor(frame, cachedSettings, powerToken)
 		end
 	end
 
-	frame.powerText.text:SetTextColor(r, g, b, a)
+	text:SetTextColor(r, g, b, a)
 end
 
 function Power:Ensure(frame)
+	local container = frame.widgets.texts.power
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.powerText then
-		local powerTextFrame = CreateFrame("Frame", nil, frame)
-		powerTextFrame:SetAllPoints(frame)
-		powerTextFrame:SetFrameLevel(32)
-		powerTextFrame.text = powerTextFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		powerTextFrame.text:Hide()
+	container = CreateFrame("Frame", nil, frame)
+	container:SetAllPoints(frame)
+	container:SetFrameLevel(32)
+	container.text = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	container.text:Hide()
 
-		frame.powerText = powerTextFrame
-	end
+	frame.widgets.texts.power = container
 end
 
 function Power:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.widgets.texts.power
+
+	if not container then
 		return
 	end
 
 	local cachedSettings = UpdateSettingsCache(frame, settings)
+	local text = container.text
+
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
 
-	local text = frame.powerText.text
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
-		frame.powerText,
+		container,
 		cachedSettings.anchor,
 		cachedSettings.positionX,
 		cachedSettings.positionY
@@ -137,36 +144,39 @@ function Power:UpdateSettings(frame, settings)
 end
 
 function Power:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.widgets.texts.power
+
+	if not container then
 		return
 	end
 
 	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
+	local text = container.text
 
-	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.powerText ~= true then
-		frame.powerText.text:Hide()
+	if not cachedSettings.enabled then
+		text:Hide()
 		return
 	end
 
-	if not cachedSettings.enabled then
-		frame.powerText.text:Hide()
+	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.powerText ~= true then
+		text:Hide()
 		return
 	end
 
 	if cachedSettings.healerOnly and not frame.dataProvider:IsHealer(frame) then
-		frame.powerText.text:Hide()
+		text:Hide()
 		return
 	end
 
-	local text, powerToken = frame.dataProvider:GetFormattedPower(frame, cachedSettings.format)
+	local displayText, powerToken = frame.dataProvider:GetFormattedPower(frame, cachedSettings.format)
 	if powerToken == nil then
-		frame.powerText.text:Hide()
+		text:Hide()
 		return
 	end
 
-	frame.powerText.text:SetText(text)
-	UpdateColor(frame, cachedSettings, powerToken)
-	frame.powerText.text:Show()
+	text:SetText(displayText)
+	UpdateColor(text, cachedSettings, powerToken)
+	text:Show()
 end
 
 function Power:Init()

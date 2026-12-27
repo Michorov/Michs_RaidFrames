@@ -49,10 +49,10 @@ local function UpdateSettingsCache(frame, settings)
 end
 
 local function ApplyNameColor(text, frame, cachedSettings)
-	local c = cachedSettings.color
+	local color = cachedSettings.color
 
 	if not cachedSettings.classColor then
-		text:SetTextColor(c.r, c.g, c.b, c.a)
+		text:SetTextColor(color.r, color.g, color.b, color.a)
 		return
 	end
 
@@ -61,12 +61,12 @@ local function ApplyNameColor(text, frame, cachedSettings)
 	if frame.frameType == "preview" then
 		classToken = select(2, UnitClass("player"))
 	else
-		local unit = frame and frame.unit
+		local unit = frame.unit
 		if frame.frameType == "boss" and unit and UnitExists(unit) then
 			local reaction = UnitReaction("player", unit)
 			local reactionColor = reaction and FACTION_BAR_COLORS[reaction]
 			if reactionColor then
-				text:SetTextColor(reactionColor.r, reactionColor.g, reactionColor.b, reactionColor.a or c.a)
+				text:SetTextColor(reactionColor.r, reactionColor.g, reactionColor.b, reactionColor.a or color.a)
 				return
 			end
 		elseif unit and UnitExists(unit) then
@@ -78,29 +78,27 @@ local function ApplyNameColor(text, frame, cachedSettings)
 	if classColor then
 		text:SetTextColor(classColor:GetRGBA())
 	else
-		text:SetTextColor(c.r, c.g, c.b, c.a)
+		text:SetTextColor(color.r, color.g, color.b, color.a)
 	end
 end
 
-local function StopRetry(name)
-	if name.retryTicker then
-		name.retryTicker:Cancel()
+local function StopRetry(container)
+	if container.retryTicker then
+		container.retryTicker:Cancel()
 	end
 
-	name.retryTicker = nil
+	container.retryTicker = nil
 end
 
-local function StartRetry(frame)
-	local name = frame.name
-
-	if name.retryTicker then
+local function StartRetry(frame, container)
+	if container.retryTicker then
 		return
 	end
 
-	name.retryTicker = C_Timer.NewTicker(0.25, function()
+	container.retryTicker = C_Timer.NewTicker(0.25, function()
 		local unit = frame.unit
-		if frame.name ~= name or not unit then
-			StopRetry(name)
+		if frame.widgets.texts.name ~= container or not unit then
+			StopRetry(container)
 			return
 		end
 
@@ -109,25 +107,34 @@ local function StartRetry(frame)
 end
 
 function Name:Ensure(frame)
-	if not frame.name then
-		local name = CreateFrame("Frame", nil, frame)
-		name:SetAllPoints(frame)
-		name:SetFrameLevel(30)
-		name.text = name:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local container = frame.widgets.texts.name
 
-		frame.name = name
+	if container then
+		return
 	end
+
+	container = CreateFrame("Frame", nil, frame)
+	container:SetAllPoints(frame)
+	container:SetFrameLevel(30)
+	container.text = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+
+	frame.widgets.texts.name = container
 end
 
 function Name:UpdateSettings(frame, settings)
-	local cachedSettings = UpdateSettingsCache(frame, settings)
+	local container = frame.widgets.texts.name
 
-	local text = frame.name.text
+	if not container then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(frame, settings)
+	local text = container.text
 
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
-		frame.name,
+		container,
 		cachedSettings.anchor,
 		cachedSettings.positionX,
 		cachedSettings.positionY
@@ -140,14 +147,19 @@ function Name:UpdateSettings(frame, settings)
 end
 
 function Name:UpdateState(frame, settings)
-	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
+	local container = frame.widgets.texts.name
 
-	local name = frame.name
+	if not container then
+		return
+	end
+
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
+	local text = container.text
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.name ~= true then
-		name.text:SetText("")
-		StopRetry(name)
-		name:Hide()
+		text:SetText("")
+		StopRetry(container)
+		container:Hide()
 		return
 	end
 
@@ -164,7 +176,7 @@ function Name:UpdateState(frame, settings)
 
 	if isSecretName then
 		displayName = rawName
-		StopRetry(name)
+		StopRetry(container)
 	elseif isValidName then
 		displayName = rawName
 
@@ -175,27 +187,27 @@ function Name:UpdateState(frame, settings)
 			end
 		end
 
-		name.cachedRosterKey = rosterKey
-		name.cachedName = displayName
+		container.cachedRosterKey = rosterKey
+		container.cachedName = displayName
 
-		StopRetry(name)
-	elseif rosterKey and name.cachedRosterKey == rosterKey and name.cachedName then
-		displayName = name.cachedName
+		StopRetry(container)
+	elseif rosterKey and container.cachedRosterKey == rosterKey and container.cachedName then
+		displayName = container.cachedName
 
-		StartRetry(frame)
+		StartRetry(frame, container)
 	else
 		displayName = ""
 
 		if frame.unit then
-			StartRetry(frame)
+			StartRetry(frame, container)
 		else
-			StopRetry(name)
+			StopRetry(container)
 		end
 	end
 
-	name.text:SetText(displayName)
-	ApplyNameColor(name.text, frame, cachedSettings)
-	name:Show()
+	text:SetText(displayName)
+	ApplyNameColor(text, frame, cachedSettings)
+	container:Show()
 end
 
 function Name:Init()

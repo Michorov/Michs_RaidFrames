@@ -41,7 +41,7 @@ local function UpdateSettingsCache(frame, settings)
 	return result
 end
 
-local function UpdateColor(frame, cachedSettings)
+local function UpdateColor(text, frame, cachedSettings)
 	local color = cachedSettings.color
 	local r = color.r
 	local g = color.g
@@ -57,36 +57,43 @@ local function UpdateColor(frame, cachedSettings)
 		end
 	end
 
-	frame.healthText.text:SetTextColor(r, g, b, a)
+	text:SetTextColor(r, g, b, a)
 end
 
 function Health:Ensure(frame)
+	local container = frame.widgets.texts.health
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.healthText then
-		local healthTextFrame = CreateFrame("Frame", nil, frame)
-		healthTextFrame:SetAllPoints(frame)
-		healthTextFrame:SetFrameLevel(32)
-		healthTextFrame.text = healthTextFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		healthTextFrame.text:Hide()
+	container = CreateFrame("Frame", nil, frame)
+	container:SetAllPoints(frame)
+	container:SetFrameLevel(32)
+	container.text = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	container.text:Hide()
 
-		frame.healthText = healthTextFrame
-	end
+	frame.widgets.texts.health = container
 end
 
 function Health:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.widgets.texts.health
+
+	if not container then
 		return
 	end
 
 	local cachedSettings = UpdateSettingsCache(frame, settings)
-	local text = frame.healthText.text
+	local text = container.text
+
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
-		frame.healthText,
+		container,
 		cachedSettings.anchor,
 		cachedSettings.positionX,
 		cachedSettings.positionY
@@ -100,26 +107,28 @@ function Health:UpdateSettings(frame, settings)
 end
 
 function Health:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.widgets.texts.health
+
+	if not container then
 		return
 	end
 
 	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
-
-	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.healthText ~= true then
-		frame.healthText.text:Hide()
-		return
-	end
+	local text = container.text
 
 	if not cachedSettings.enabled then
-		frame.healthText.text:Hide()
+		text:Hide()
 		return
 	end
 
-	local text = frame.dataProvider:GetFormattedHealth(frame, cachedSettings.format)
-	frame.healthText.text:SetText(text)
-	UpdateColor(frame, cachedSettings)
-	frame.healthText.text:Show()
+	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.healthText ~= true then
+		text:Hide()
+		return
+	end
+
+	text:SetText(frame.dataProvider:GetFormattedHealth(frame, cachedSettings.format))
+	UpdateColor(text, frame, cachedSettings)
+	text:Show()
 end
 
 function Health:Init()

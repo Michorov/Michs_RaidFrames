@@ -100,33 +100,39 @@ local function UpdateSettingsCache(frame, settings)
 end
 
 function Away:Ensure(frame)
+	local container = frame.widgets.texts.away
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.awayText then
-		local awayFrame = CreateFrame("Frame", nil, frame)
-		awayFrame:SetAllPoints(frame)
-		awayFrame:SetFrameLevel(32)
-		awayFrame.text = awayFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		awayFrame.text:Hide()
+	container = CreateFrame("Frame", nil, frame)
+	container:SetAllPoints(frame)
+	container:SetFrameLevel(32)
+	container.text = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	container.text:Hide()
 
-		frame.awayText = awayFrame
-	end
+	frame.widgets.texts.away = container
 end
 
 function Away:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.widgets.texts.away
+
+	if not container then
 		return
 	end
 
 	local cachedSettings = UpdateSettingsCache(frame, settings)
-	local text = frame.awayText.text
+	local text = container.text
 
 	text:ClearAllPoints()
 	text:SetPoint(
 		cachedSettings.anchor,
-		frame.awayText,
+		container,
 		cachedSettings.anchor,
 		cachedSettings.positionX,
 		cachedSettings.positionY
@@ -136,32 +142,38 @@ function Away:UpdateSettings(frame, settings)
 	text:SetShadowColor(0, 0, 0, 0.9)
 	text:SetShadowOffset(1, -1)
 
-	local c = cachedSettings.color
-	text:SetTextColor(c.r, c.g, c.b, c.a)
+	text:SetTextColor(
+		cachedSettings.color.r,
+		cachedSettings.color.g,
+		cachedSettings.color.b,
+		cachedSettings.color.a
+	)
 end
 
 function Away:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.widgets.texts.away
+
+	if not container then
 		return
 	end
 
 	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
-	local text = frame.awayText.text
+	local text = container.text
 	local unit = frame.unit
 
-	if frame.awayTrackedUnit and frame.awayTrackedUnit ~= unit then
-		ClearAfkStart(frame.awayTrackedUnit)
-		frame.awayTrackedUnit = nil
-	end
-
-	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.away ~= true then
-		text:Hide()
-		return
+	if container.trackedUnit and container.trackedUnit ~= unit then
+		ClearAfkStart(container.trackedUnit)
+		container.trackedUnit = nil
 	end
 
 	if not cachedSettings.enabled then
 		ClearAfkStart(unit)
-		frame.awayTrackedUnit = nil
+		container.trackedUnit = nil
+		text:Hide()
+		return
+	end
+
+	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.away ~= true then
 		text:Hide()
 		return
 	end
@@ -170,14 +182,14 @@ function Away:UpdateState(frame, settings)
 
 	if not label then
 		ClearAfkStart(unit)
-		frame.awayTrackedUnit = nil
+		container.trackedUnit = nil
 		text:Hide()
 		return
 	end
 
 	if type(elapsed) == "number" then
 		ClearAfkStart(unit)
-		frame.awayTrackedUnit = nil
+		container.trackedUnit = nil
 		text:SetText(FormatDuration(label, elapsed))
 		text:Show()
 		return
@@ -188,9 +200,8 @@ function Away:UpdateState(frame, settings)
 		return
 	end
 
-	frame.awayTrackedUnit = unit
-	local startedAt = TrackAfkStart(unit)
-	text:SetText(FormatStartedAt(label, startedAt))
+	container.trackedUnit = unit
+	text:SetText(FormatStartedAt(label, TrackAfkStart(unit)))
 	text:Show()
 end
 
