@@ -5,6 +5,7 @@ addon.Frames.ManagedContainers = addon.Frames.ManagedContainers or {}
 addon.Frames.ManagedContainers.Debuffs = addon.Frames.ManagedContainers.Debuffs or {}
 
 local Debuffs = addon.Frames.ManagedContainers.Debuffs
+local liveScaler = addon.PixelPerfectLiveScaler
 local AuraButtons = addon.Frames.ManagedContainers.AuraButtons
 
 local settingsCache = setmetatable({}, { __mode = "k" })
@@ -30,27 +31,34 @@ local DEBUFF_BLACKLIST = {
 }
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local debuffs = icons.debuffs or {}
 
+	local borderSizeUI = liveScaler:ToUI(debuffs.borderSizePx ~= 0 and 1 or 0)
+	local iconSizeUI = liveScaler:ToUI(debuffs.iconSize or 20)
+	local spacingUI = liveScaler:ToUI(debuffs.spacing or -1)
+	local maxIcons = math.max(1, debuffs.maxIcons or 6)
+	local iconsPerRow = math.max(1, debuffs.iconsPerRow or 3)
+	local visibleColumns = math.min(maxIcons, iconsPerRow)
+
 	local result = {
 		enabled = debuffs.enabled ~= false,
 		anchor = debuffs.anchor or "BOTTOMLEFT",
-		offsetXPx = addon.Utilities:ToPixels(debuffs.offsetX or 2),
-		offsetYPx = addon.Utilities:ToPixels(debuffs.offsetY or 2),
-		maxIcons = math.max(1, debuffs.maxIcons or 6),
-		iconsPerRow = math.max(1, debuffs.iconsPerRow or 3),
-		iconSizePx = addon.Utilities:ToPixels(debuffs.iconSize or 20),
-		spacingPx = addon.Utilities:ToPixels(debuffs.spacing or -1),
+		offsetXUI = liveScaler:ToUI(debuffs.offsetX or 2),
+		offsetYUI = liveScaler:ToUI(debuffs.offsetY or 2),
+		maxIcons = maxIcons,
+		iconSizeUI = iconSizeUI,
+		rowWidthUI = (iconSizeUI * visibleColumns) + (spacingUI * (visibleColumns - 1)) + 0.001,
+		spacingUI = spacingUI,
 		showStacks = debuffs.showStacks ~= false,
-		stacksFontSize = debuffs.stacksFontSize or 10,
+		stacksFontSizeUI = liveScaler:ToUI(debuffs.stacksFontSize or 10),
 		showCooldown = debuffs.showCooldown == true,
-		cooldownFontSize = debuffs.cooldownFontSize or 10,
+		cooldownFontSizeUI = liveScaler:ToUI(debuffs.cooldownFontSize or 10),
 		showTooltips = debuffs.showTooltips == true,
 		borderColorByDebuffType = debuffs.borderColorByDebuffType == true,
-		borderSizePx = addon.Utilities:ToPixels((debuffs.borderSizePx ~= 0) and 1 or 0),
+		borderSizeUI = borderSizeUI,
+		countOffsetUI = borderSizeUI > 0 and borderSizeUI - liveScaler:ToUI(2) or 0,
 		filterBlacklistedDebuffs = debuffs.filterBlacklistedDebuffs ~= false,
 		filterPermanentDebuffs = debuffs.filterPermanentDebuffs ~= false,
 	}
@@ -80,12 +88,6 @@ end
 local function UpdateContainerSettings(frame, cachedSettings)
 	local container = frame.managedContainers.debuffs
 
-	local containerOffsetXPx = addon.Utilities:Scale(cachedSettings.offsetXPx)
-	local containerOffsetYPx = addon.Utilities:Scale(cachedSettings.offsetYPx)
-	local iconSizePx = addon.Utilities:Scale(cachedSettings.iconSizePx)
-	local spacingPx = addon.Utilities:Scale(cachedSettings.spacingPx)
-	local visibleCols = math.min(cachedSettings.maxIcons, cachedSettings.iconsPerRow)
-	local rowWidthPx = (iconSizePx * visibleCols) + (spacingPx * (visibleCols - 1)) + 1
 	local anchor = cachedSettings.anchor
 
 	container:ClearAllPoints()
@@ -93,12 +95,12 @@ local function UpdateContainerSettings(frame, cachedSettings)
 		anchor,
 		frame,
 		anchor,
-		addon.Utilities:ToUI(containerOffsetXPx),
-		addon.Utilities:ToUI(containerOffsetYPx)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
 
 	container:SetFlowLayoutAnchorPoint(anchor)
-	container:SetFlowLayoutMaximumLineSize(addon.Utilities:ToUI(rowWidthPx))
+	container:SetFlowLayoutMaximumLineSize(cachedSettings.rowWidthUI)
 
 	if anchor == "TOPLEFT" then
 		container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Down)
@@ -120,13 +122,12 @@ end
 local function UpdateAuraGroupSettings(frame, cachedSettings)
 	local container = frame.managedContainers.debuffs
 
-	local spacing = addon.Utilities:ToUI(addon.Utilities:Scale(cachedSettings.spacingPx))
 	local maxFrameCount = cachedSettings.enabled and cachedSettings.maxIcons or 0
 
 	container:SetAuraGroupMaxFrameCount("debuffs", maxFrameCount)
 	container:SetAuraGroupLayout("debuffs", {
-		elementSpacing = spacing,
-		lineSpacing = spacing,
+		elementSpacing = cachedSettings.spacingUI,
+		lineSpacing = cachedSettings.spacingUI,
 	})
 	container:SetAuraGroupCandidateFilters("debuffs", BuildCandidateFilters(cachedSettings))
 	container:UpdateAllAuras()
@@ -175,21 +176,20 @@ local function RegisterDebuffBorder(button)
 	button.debuffBorderRegistered = true
 end
 
+local function ApplyDebuffSettings(button, cachedSettings)
+	AuraButtons:ApplySettings(button, cachedSettings)
+	if cachedSettings.borderColorByDebuffType then
+		RegisterDebuffBorder(button)
+	else
+		UnregisterDebuffBorder(button)
+	end
+end
+
 local function UpdateButtonsSettings(frame, cachedSettings)
 	local container = frame.managedContainers.debuffs
 
 	for button in pairs(container.auraButtons or {}) do
-		AuraButtons:ApplyIconSettings(button, cachedSettings)
-		AuraButtons:ApplyBorderSettings(button, cachedSettings)
-		AuraButtons:ApplyCooldownSettings(button, cachedSettings)
-		AuraButtons:ApplyCountSettings(button, cachedSettings)
-		AuraButtons:ApplyTooltipSettings(button, cachedSettings)
-
-		if cachedSettings.borderColorByDebuffType then
-			RegisterDebuffBorder(button)
-		else
-			UnregisterDebuffBorder(button)
-		end
+		ApplyDebuffSettings(button, cachedSettings)
 	end
 end
 
@@ -207,6 +207,7 @@ function Debuffs:Ensure(frame, settings)
 	local container = CreateFrame("AuraContainer", nil, frame, "CustomAuraContainerTemplate")
 	container:SetFrameLevel(45)
 
+	container.cachedSettings = cachedSettings
 	frame.managedContainers.debuffs = container
 	UpdateContainerSettings(frame, cachedSettings)
 
@@ -217,11 +218,7 @@ function Debuffs:Ensure(frame, settings)
 		sortDirection = AuraContainerSortDirection.Normal,
 		initializeFrame = function(button)
 			AuraButtons:Initialize(button, container)
-			if settingsCache[settings].borderColorByDebuffType then
-				RegisterDebuffBorder(button)
-			else
-				UnregisterDebuffBorder(button)
-			end
+			ApplyDebuffSettings(button, container.cachedSettings)
 		end,
 	})
 end
@@ -235,6 +232,7 @@ function Debuffs:UpdateSettings(frame, settings)
 	end
 
 	local cachedSettings = UpdateSettingsCache(settings)
+	container.cachedSettings = cachedSettings
 
 	UpdateButtonsSettings(frame, cachedSettings)
 	UpdateContainerSettings(frame, cachedSettings)

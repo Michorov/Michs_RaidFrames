@@ -5,6 +5,7 @@ addon.Frames.ManagedContainers = addon.Frames.ManagedContainers or {}
 addon.Frames.ManagedContainers.RaidBuffReminder = addon.Frames.ManagedContainers.RaidBuffReminder or {}
 
 local RaidBuffReminder = addon.Frames.ManagedContainers.RaidBuffReminder
+local liveScaler = addon.PixelPerfectLiveScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
@@ -44,21 +45,24 @@ local function BuildIncludeSpellIDs(spellIDs)
 end
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local raidBuffReminder = icons.raidBuffReminder or {}
 	local spellIDs = GetReminderSpellIDs()
 	local borderColor = raidBuffReminder.borderColor or {}
 
+	local borderSizeUI = liveScaler:ToUI(raidBuffReminder.borderSizePx ~= 0 and 1 or 0)
+	local iconSizeUI = liveScaler:ToUI(raidBuffReminder.iconSize or 32)
+
 	local result = {
 		enabled = raidBuffReminder.enabled ~= false,
 		showInCombat = raidBuffReminder.showInCombat == true,
 		anchor = raidBuffReminder.anchor or "CENTER",
-		offsetXPx = addon.Utilities:ToPixels(raidBuffReminder.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(raidBuffReminder.offsetY or 0),
-		iconSizePx = addon.Utilities:ToPixels(raidBuffReminder.iconSize or 32),
-		borderSizePx = addon.Utilities:ToPixels((raidBuffReminder.borderSizePx ~= 0) and 1 or 0),
+		offsetXUI = liveScaler:ToUI(raidBuffReminder.offsetX or 0),
+		offsetYUI = liveScaler:ToUI(raidBuffReminder.offsetY or 0),
+		iconSizeUI = iconSizeUI,
+		borderSizeUI = borderSizeUI,
+		wrapperSizeUI = iconSizeUI + liveScaler:ToUI(2),
 		borderColor = {
 			r = borderColor.r or 1,
 			g = borderColor.g or 0,
@@ -120,13 +124,9 @@ local function UpdateManagedSettings(frame, cachedSettings)
 	local container = frame.managedContainers.raidBuffReminder
 	local wrapper = container.wrapper
 	local icon = container.icon
-	local scaledIconSizePx = addon.Utilities:ScaleEven(cachedSettings.iconSizePx)
-	local scaledBorderSizePx = math.max(0, addon.Utilities:Scale(cachedSettings.borderSizePx))
-	local scaledOffsetXPx = addon.Utilities:Scale(cachedSettings.offsetXPx)
-	local scaledOffsetYPx = addon.Utilities:Scale(cachedSettings.offsetYPx)
-	local iconSize = addon.Utilities:ToUI(scaledIconSizePx)
-	local wrapperSize = addon.Utilities:ToUI(scaledIconSizePx + addon.Utilities:Scale(2))
-	local textureInset = addon.Utilities:ToUI(scaledBorderSizePx)
+	local iconSize = cachedSettings.iconSizeUI
+	local wrapperSize = cachedSettings.wrapperSizeUI
+	local textureInset = cachedSettings.borderSizeUI
 	local borderColor = cachedSettings.borderColor
 
 	for button in pairs(container.auraButtons or {}) do
@@ -139,8 +139,8 @@ local function UpdateManagedSettings(frame, cachedSettings)
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(scaledOffsetXPx),
-		addon.Utilities:ToUI(scaledOffsetYPx)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
 
 	container:ClearAllPoints()
@@ -153,7 +153,7 @@ local function UpdateManagedSettings(frame, cachedSettings)
 	icon:SetPoint("TOPLEFT", container, "TOPRIGHT", 0, 0)
 
 	icon:SetSize(iconSize, iconSize)
-	icon.border:SetShown(scaledBorderSizePx > 0)
+	icon.border:SetShown(textureInset > 0)
 	icon.border:SetColorTexture(borderColor.r, borderColor.g, borderColor.b, borderColor.a)
 	icon.border:ClearAllPoints()
 	icon.border:SetAllPoints(icon)

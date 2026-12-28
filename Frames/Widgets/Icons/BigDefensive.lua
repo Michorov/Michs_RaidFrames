@@ -6,28 +6,32 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.BigDefensive = addon.Frames.Widgets.Icons.BigDefensive or {}
 
 local BigDefensive = addon.Frames.Widgets.Icons.BigDefensive
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local ENSURE_MAX_ICONS = 10
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local bigDefensive = icons.bigDefensive or {}
 
+	local borderSizeUI = previewScaler:ToUI(bigDefensive.borderSizePx ~= 0 and 1 or 0)
+
 	local result = {
 		anchor = bigDefensive.anchor or "CENTER",
 		relativeAnchor = bigDefensive.relativeAnchor or "CENTER",
-		offsetXPx = addon.Utilities:ToPixels(bigDefensive.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(bigDefensive.offsetY or 0),
+		offsetXUI = previewScaler:ToUI(bigDefensive.offsetX or 0),
+		offsetYUI = previewScaler:ToUI(bigDefensive.offsetY or 0),
 		maxIcons = math.max(1, bigDefensive.maxIcons or 1),
-		iconSizePx = addon.Utilities:ToPixels(bigDefensive.iconSize or 32),
-		borderSizePx = addon.Utilities:ToPixels((bigDefensive.borderSizePx ~= 0) and 1 or 0),
+		iconSizeUI = previewScaler:ToUI(bigDefensive.iconSize or 32),
+		borderSizeUI = borderSizeUI,
+		countOffsetUI = borderSizeUI > 0 and borderSizeUI - previewScaler:ToUI(2) or 0,
 		showStacks = bigDefensive.showStacks ~= false,
-		stacksFontSize = bigDefensive.stacksFontSize or 16,
+		stacksFontSizeUI = previewScaler:ToUI(bigDefensive.stacksFontSize or 16),
 		showCooldown = bigDefensive.showCooldown == true,
-		cooldownFontSize = bigDefensive.cooldownFontSize or 10,
+		cooldownFontSizeUI = previewScaler:ToUI(bigDefensive.cooldownFontSize or 10),
 	}
 
 	settingsCache[settings] = result
@@ -58,20 +62,16 @@ function BigDefensive:UpdateSettings(frame, settings)
 
 	local cachedSettings = UpdateSettingsCache(settings)
 
-	local offsetXPx = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local offsetYPx = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
-	local iconSizePx = frame.dataProvider:ScaleEven(frame, cachedSettings.iconSizePx)
-
 	container:ClearAllPoints()
 	container:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.relativeAnchor,
-		addon.Utilities:ToUI(offsetXPx),
-		addon.Utilities:ToUI(offsetYPx)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
 
-	container:SetSize(addon.Utilities:ToUI(iconSizePx), addon.Utilities:ToUI(iconSizePx))
+	container:SetSize(cachedSettings.iconSizeUI, cachedSettings.iconSizeUI)
 
 	for i = 1, cachedSettings.maxIcons do
 		local icon = container.icons[i]
@@ -80,10 +80,10 @@ function BigDefensive:UpdateSettings(frame, settings)
 			container.icons[i] = icon
 		end
 
-		addon.Frames.Managers.IconManager:ApplyEvenIconSizeSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyCountSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, cachedSettings, frame)
+		addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyCountSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, cachedSettings)
 
 		icon:ClearAllPoints()
 		icon:SetPoint("CENTER", container, "CENTER", 0, 0)
@@ -161,4 +161,8 @@ function BigDefensive:Init()
 		settingsReason = "bigDefensiveAurasSettingsChanged",
 		stateReason = "aurasStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+	end)
 end

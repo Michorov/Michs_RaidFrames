@@ -5,6 +5,7 @@ addon.Frames.ManagedContainers = addon.Frames.ManagedContainers or {}
 addon.Frames.ManagedContainers.DispelsIcons = addon.Frames.ManagedContainers.DispelsIcons or {}
 
 local DispelsIcons = addon.Frames.ManagedContainers.DispelsIcons
+local liveScaler = addon.PixelPerfectLiveScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
@@ -15,8 +16,9 @@ local function UpdateSettingsCache(settings)
 
 	settingsCache[settings] = {
 		anchor = dispels.anchor or "TOPRIGHT",
-		iconSizePx = addon.Utilities:ToPixels(dispels.iconSize or 14),
-		spacingPx = addon.Utilities:ToPixels(dispels.spacing or 0),
+		iconSizeUI = liveScaler:ToUI(dispels.iconSize or 14),
+		spacingUI = liveScaler:ToUI(dispels.spacing or 0),
+		insetUI = liveScaler:ToUI(2),
 	}
 
 	return settingsCache[settings]
@@ -28,7 +30,7 @@ local function InitializeButton(button, container, atlas)
 
 	local icon = button:CreateTexture(nil, "ARTWORK")
 	icon:SetAtlas(atlas, false)
-	icon:SetPoint("CENTER", button, "CENTER", 0, 0)
+	icon:SetAllPoints(button)
 	button.icon = icon
 	container.iconButtons[button] = true
 end
@@ -81,9 +83,8 @@ function DispelsIcons:UpdateSettings(frame, settings, dispelTypes, filters)
 	local cachedSettings = UpdateSettingsCache(settings)
 
 	local anchor = cachedSettings.anchor
-	local iconSize = addon.Utilities:ToUI(addon.Utilities:Scale(cachedSettings.iconSizePx))
-	local spacing = addon.Utilities:ToUI(addon.Utilities:Scale(cachedSettings.spacingPx))
-	local inset = addon.Utilities:ToUI(addon.Utilities:Scale(addon.Utilities:ToPixels(2)))
+	local iconSize = cachedSettings.iconSizeUI
+	local inset = cachedSettings.insetUI
 	
 	container:ClearAllPoints()
 	container:SetPoint(
@@ -110,7 +111,7 @@ function DispelsIcons:UpdateSettings(frame, settings, dispelTypes, filters)
 		container:SetAuraGroupFilterString(dispel.type, filters[dispel.type])
 		container:SetAuraGroupLayout(dispel.type, {
 			layoutIndex = index,
-			groupSpacing = spacing,
+			groupSpacing = cachedSettings.spacingUI,
 			forceNewLine = false,
 			elementWidth = iconSize,
 			elementHeight = iconSize,
@@ -119,6 +120,5 @@ function DispelsIcons:UpdateSettings(frame, settings, dispelTypes, filters)
 
 	for button in pairs(container.iconButtons) do
 		button:SetSize(iconSize, iconSize)
-		button.icon:SetSize(iconSize, iconSize)
 	end
 end

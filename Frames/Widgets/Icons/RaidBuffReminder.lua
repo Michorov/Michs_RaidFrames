@@ -6,24 +6,27 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.RaidBuffReminder = addon.Frames.Widgets.Icons.RaidBuffReminder or {}
 
 local RaidBuffReminder = addon.Frames.Widgets.Icons.RaidBuffReminder
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local raidBuffReminder = icons.raidBuffReminder or {}
 
 	local borderColor = raidBuffReminder.borderColor or {}
+	local borderSizeUI = previewScaler:ToUI(raidBuffReminder.borderSizePx ~= 0 and 1 or 0)
+
 	local result = {
 		enabled = raidBuffReminder.enabled ~= false,
 		showInCombat = raidBuffReminder.showInCombat == true,
 		anchor = raidBuffReminder.anchor or "CENTER",
-		offsetXPx = addon.Utilities:ToPixels(raidBuffReminder.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(raidBuffReminder.offsetY or 0),
-		iconSizePx = addon.Utilities:ToPixels(raidBuffReminder.iconSize or 32),
-		borderSizePx = addon.Utilities:ToPixels((raidBuffReminder.borderSizePx ~= 0) and 1 or 0),
+		offsetXUI = previewScaler:ToUI(raidBuffReminder.offsetX or 0),
+		offsetYUI = previewScaler:ToUI(raidBuffReminder.offsetY or 0),
+		iconSizeUI = previewScaler:ToUI(raidBuffReminder.iconSize or 32),
+		borderSizeUI = borderSizeUI,
 		borderColor = {
 			r = borderColor.r or 1,
 			g = borderColor.g or 0,
@@ -62,11 +65,8 @@ function RaidBuffReminder:UpdateSettings(frame, settings)
 
 	local cachedSettings = UpdateSettingsCache(settings)
 
-	local offsetXPx = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local offsetYPx = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
-
-	addon.Frames.Managers.IconManager:ApplyEvenIconSizeSettings(icon, cachedSettings, frame)
-	addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings, frame)
+	addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, cachedSettings)
+	addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings)
 	addon.Frames.Managers.IconManager:ApplyBorderColor(icon, cachedSettings.borderColor)
 
 	icon:ClearAllPoints()
@@ -74,8 +74,8 @@ function RaidBuffReminder:UpdateSettings(frame, settings)
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(offsetXPx),
-		addon.Utilities:ToUI(offsetYPx)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
 end
 
@@ -187,4 +187,8 @@ function RaidBuffReminder:Init()
 		settingsReason = "raidBuffReminderSettingsChanged",
 		stateReason = "aurasStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+	end)
 end

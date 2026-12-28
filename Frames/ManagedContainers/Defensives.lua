@@ -5,29 +5,34 @@ addon.Frames.ManagedContainers = addon.Frames.ManagedContainers or {}
 addon.Frames.ManagedContainers.Defensives = addon.Frames.ManagedContainers.Defensives or {}
 
 local Defensives = addon.Frames.ManagedContainers.Defensives
+local liveScaler = addon.PixelPerfectLiveScaler
 local AuraButtons = addon.Frames.ManagedContainers.AuraButtons
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local bigDefensive = icons.bigDefensive or {}
 
+	local borderSizeUI = liveScaler:ToUI(bigDefensive.borderSizePx ~= 0 and 1 or 0)
+	local iconSizeUI = liveScaler:ToUI(bigDefensive.iconSize or 32)
+	local maxIcons = math.max(1, bigDefensive.maxIcons or 1)
+
 	local result = {
 		anchor = bigDefensive.anchor or "CENTER",
 		relativeAnchor = bigDefensive.relativeAnchor or "CENTER",
-		offsetXPx = addon.Utilities:ToPixels(bigDefensive.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(bigDefensive.offsetY or 0),
-		maxIcons = math.max(1, bigDefensive.maxIcons or 1),
-		iconSizePx = addon.Utilities:ToPixels(bigDefensive.iconSize or 32),
-		useEvenIconSize = true,
-		borderSizePx = addon.Utilities:ToPixels((bigDefensive.borderSizePx ~= 0) and 1 or 0),
+		offsetXUI = liveScaler:ToUI(bigDefensive.offsetX or 0),
+		offsetYUI = liveScaler:ToUI(bigDefensive.offsetY or 0),
+		maxIcons = maxIcons,
+		iconSizeUI = iconSizeUI,
+		rowWidthUI = iconSizeUI * maxIcons + 0.001,
+		borderSizeUI = borderSizeUI,
+		countOffsetUI = borderSizeUI > 0 and borderSizeUI - liveScaler:ToUI(2) or 0,
 		showStacks = bigDefensive.showStacks ~= false,
-		stacksFontSize = bigDefensive.stacksFontSize or 16,
+		stacksFontSizeUI = liveScaler:ToUI(bigDefensive.stacksFontSize or 16),
 		showCooldown = bigDefensive.showCooldown == true,
-		cooldownFontSize = bigDefensive.cooldownFontSize or 10,
+		cooldownFontSizeUI = liveScaler:ToUI(bigDefensive.cooldownFontSize or 10),
 		showTooltips = false,
 	}
 
@@ -38,23 +43,18 @@ end
 local function UpdateContainerSettings(frame, cachedSettings)
 	local container = frame.managedContainers.defensives
 
-	local containerOffsetXPx = addon.Utilities:Scale(cachedSettings.offsetXPx)
-	local containerOffsetYPx = addon.Utilities:Scale(cachedSettings.offsetYPx)
-	local iconSizePx = addon.Utilities:ScaleEven(cachedSettings.iconSizePx)
-	local rowWidthPx = (iconSizePx * cachedSettings.maxIcons) + 1
-
 	container:ClearAllPoints()
 	container:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.relativeAnchor,
-		addon.Utilities:ToUI(containerOffsetXPx),
-		addon.Utilities:ToUI(containerOffsetYPx)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
 
 	container:SetFlowLayoutAnchorPoint(cachedSettings.anchor)
 	container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Down)
-	container:SetFlowLayoutMaximumLineSize(addon.Utilities:ToUI(rowWidthPx))
+	container:SetFlowLayoutMaximumLineSize(cachedSettings.rowWidthUI)
 end
 
 local function UpdateAuraGroupSettings(frame, cachedSettings)
@@ -67,11 +67,7 @@ local function UpdateButtonsSettings(frame, cachedSettings)
 	local container = frame.managedContainers.defensives
 
 	for button in pairs(container.auraButtons or {}) do
-		AuraButtons:ApplyIconSettings(button, cachedSettings)
-		AuraButtons:ApplyBorderSettings(button, cachedSettings)
-		AuraButtons:ApplyCooldownSettings(button, cachedSettings)
-		AuraButtons:ApplyCountSettings(button, cachedSettings)
-		AuraButtons:ApplyTooltipSettings(button, cachedSettings)
+		AuraButtons:ApplySettings(button, cachedSettings)
 	end
 end
 
@@ -89,6 +85,7 @@ function Defensives:Ensure(frame, settings)
 	local container = CreateFrame("AuraContainer", nil, frame, "CustomAuraContainerTemplate")
 	container:SetFrameLevel(50)
 
+	container.cachedSettings = cachedSettings
 	frame.managedContainers.defensives = container
 	UpdateContainerSettings(frame, cachedSettings)
 
@@ -98,6 +95,7 @@ function Defensives:Ensure(frame, settings)
 		sortDirection = AuraContainerSortDirection.Normal,
 		initializeFrame = function(button)
 			AuraButtons:Initialize(button, container)
+			AuraButtons:ApplySettings(button, container.cachedSettings)
 		end,
 	})
 end
@@ -111,6 +109,7 @@ function Defensives:UpdateSettings(frame, settings)
 	end
 
 	local cachedSettings = UpdateSettingsCache(settings)
+	container.cachedSettings = cachedSettings
 
 	UpdateButtonsSettings(frame, cachedSettings)
 	UpdateContainerSettings(frame, cachedSettings)

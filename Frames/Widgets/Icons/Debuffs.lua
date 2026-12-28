@@ -6,6 +6,8 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.Debuffs = addon.Frames.Widgets.Icons.Debuffs or {}
 
 local Debuffs = addon.Frames.Widgets.Icons.Debuffs
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local ENSURE_MAX_ICONS = 10
@@ -75,20 +77,18 @@ local function EnsureDebuffTypeBorder(icon)
 	return border
 end
 
-local function UpdateDebuffTypeBorderSettings(icon, cachedSettings, frame)
+local function UpdateDebuffTypeBorderSettings(icon, cachedSettings)
 	local border = EnsureDebuffTypeBorder(icon)
 	if not border then
 		return
 	end
 
-	local scaledBorderSizePx = math.max(0, frame.dataProvider:Scale(frame, cachedSettings.borderSizePx))
-	if scaledBorderSizePx <= 0 or not cachedSettings.borderColorByDebuffType then
+	local borderSize = cachedSettings.borderSizeUI
+	if borderSize <= 0 or not cachedSettings.borderColorByDebuffType then
 		border:SetBackdrop(nil)
 		border:Hide()
 		return
 	end
-
-	local borderSize = addon.Utilities:ToUI(scaledBorderSizePx)
 
 	border:ClearAllPoints()
 	border:SetPoint("TOPLEFT", icon, "TOPLEFT", borderSize, -borderSize)
@@ -118,26 +118,28 @@ local function UpdateDebuffTypeBorderColor(icon, color)
 end
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local debuffs = icons.debuffs or {}
+
+	local borderSizeUI = previewScaler:ToUI(debuffs.borderSizePx ~= 0 and 1 or 0)
 
 	local result = {
 		enabled = debuffs.enabled ~= false,
 		borderColorByDebuffType = debuffs.borderColorByDebuffType == true,
 		anchor = debuffs.anchor or "BOTTOMLEFT",
-		offsetXPx = addon.Utilities:ToPixels(debuffs.offsetX or 2),
-		offsetYPx = addon.Utilities:ToPixels(debuffs.offsetY or 2),
+		offsetXUI = previewScaler:ToUI(debuffs.offsetX or 2),
+		offsetYUI = previewScaler:ToUI(debuffs.offsetY or 2),
 		maxIcons = math.max(1, debuffs.maxIcons or 6),
 		iconsPerRow = math.max(1, debuffs.iconsPerRow or 3),
-		iconSizePx = addon.Utilities:ToPixels(debuffs.iconSize or 20),
-		spacingPx = addon.Utilities:ToPixels(debuffs.spacing or -1),
+		iconSizeUI = previewScaler:ToUI(debuffs.iconSize or 20),
+		spacingUI = previewScaler:ToUI(debuffs.spacing or -1),
 		showStacks = debuffs.showStacks ~= false,
-		stacksFontSize = debuffs.stacksFontSize or 10,
+		stacksFontSizeUI = previewScaler:ToUI(debuffs.stacksFontSize or 10),
 		showCooldown = debuffs.showCooldown == true,
-		cooldownFontSize = debuffs.cooldownFontSize or 10,
-		borderSizePx = addon.Utilities:ToPixels((debuffs.borderSizePx ~= 0) and 1 or 0),
+		cooldownFontSizeUI = previewScaler:ToUI(debuffs.cooldownFontSize or 10),
+		borderSizeUI = borderSizeUI,
+		countOffsetUI = borderSizeUI > 0 and borderSizeUI - previewScaler:ToUI(2) or 0,
 	}
 
 	settingsCache[settings] = result
@@ -160,10 +162,6 @@ function Debuffs:Ensure(frame)
 end
 
 local function UpdateContainerSettings(frame, container, cachedSettings)
-	local iconSizePx = frame.dataProvider:Scale(frame, cachedSettings.iconSizePx)
-	local spacingPx = frame.dataProvider:Scale(frame, cachedSettings.spacingPx)
-	local containerOffsetXPx = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local containerOffsetYPx = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
 	local anchor = cachedSettings.anchor
 
 	container:ClearAllPoints()
@@ -171,23 +169,21 @@ local function UpdateContainerSettings(frame, container, cachedSettings)
 		anchor,
 		frame,
 		anchor,
-		addon.Utilities:ToUI(containerOffsetXPx),
-		addon.Utilities:ToUI(containerOffsetYPx)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
 
 	local visibleCols = math.min(cachedSettings.maxIcons, cachedSettings.iconsPerRow)
 	local rowCount = math.max(1, math.ceil(cachedSettings.maxIcons / cachedSettings.iconsPerRow))
 
-	local widthPx = (visibleCols * iconSizePx) + ((visibleCols - 1) * spacingPx)
-	local heightPx = (rowCount * iconSizePx) + ((rowCount - 1) * spacingPx)
+	local width = (visibleCols * cachedSettings.iconSizeUI) + ((visibleCols - 1) * cachedSettings.spacingUI)
+	local height = (rowCount * cachedSettings.iconSizeUI) + ((rowCount - 1) * cachedSettings.spacingUI)
 
-	container:SetSize(addon.Utilities:ToUI(widthPx), addon.Utilities:ToUI(heightPx))
+	container:SetSize(width, height)
 end
 
-local function UpdateIconSettings(frame, container, cachedSettings)
-	local iconSizePx = frame.dataProvider:Scale(frame, cachedSettings.iconSizePx)
-	local spacingPx = frame.dataProvider:Scale(frame, cachedSettings.spacingPx)
-	local stepPx = iconSizePx + spacingPx
+local function UpdateIconSettings(container, cachedSettings)
+	local step = cachedSettings.iconSizeUI + cachedSettings.spacingUI
 	local anchor = cachedSettings.anchor
 
 	local xDirection = anchor:find("LEFT", 1, true) and 1 or -1
@@ -200,26 +196,26 @@ local function UpdateIconSettings(frame, container, cachedSettings)
 			container.icons[i] = icon
 		end
 
-		addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyCountSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, cachedSettings, frame)
-		UpdateDebuffTypeBorderSettings(icon, cachedSettings, frame)
+		addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyCountSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, cachedSettings)
+		UpdateDebuffTypeBorderSettings(icon, cachedSettings)
 
 		local gridIndex = i - 1
 		local column = gridIndex % cachedSettings.iconsPerRow
 		local row = math.floor(gridIndex / cachedSettings.iconsPerRow)
 
-		local offsetXPx = column * stepPx * xDirection
-		local offsetYPx = row * stepPx * yDirection
+		local offsetX = column * step * xDirection
+		local offsetY = row * step * yDirection
 
 		icon:ClearAllPoints()
 		icon:SetPoint(
 			anchor,
 			container,
 			anchor,
-			addon.Utilities:ToUI(offsetXPx),
-			addon.Utilities:ToUI(offsetYPx)
+			offsetX,
+			offsetY
 		)
 	end
 
@@ -241,7 +237,7 @@ function Debuffs:UpdateSettings(frame, settings)
 	local cachedSettings = UpdateSettingsCache(settings)
 
 	UpdateContainerSettings(frame, container, cachedSettings)
-	UpdateIconSettings(frame, container, cachedSettings)
+	UpdateIconSettings(container, cachedSettings)
 end
 
 function Debuffs:UpdateState(frame, settings)
@@ -326,4 +322,8 @@ function Debuffs:Init()
 		settingsReason = "debuffAurasSettingsChanged",
 		stateReason = "aurasStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+	end)
 end

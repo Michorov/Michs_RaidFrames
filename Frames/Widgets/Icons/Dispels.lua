@@ -6,6 +6,8 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.Dispels = addon.Frames.Widgets.Icons.Dispels or {}
 
 local Dispels = addon.Frames.Widgets.Icons.Dispels
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
@@ -15,16 +17,19 @@ local function UpdateSettingsCache(settings)
 	local dispels = icons.dispels or {}
 	local border = (settings and settings.border) or {}
 	local gradientDirection = dispels.gradientDirection == 1 and 1 or 0
+	local borderSizeUI = previewScaler:ToUI(1)
 
 	settingsCache[settings] = {
 		enabled = dispels.enabled ~= false,
 		showOverlay = dispels.showOverlay ~= false,
 		showIcons = dispels.showIcons ~= false,
 		anchor = dispels.anchor or "TOPRIGHT",
-		iconSizePx = addon.Utilities:ToPixels(dispels.iconSize or 14),
-		spacingPx = addon.Utilities:ToPixels(dispels.spacing or 0),
+		iconSizeUI = previewScaler:ToUI(dispels.iconSize or 14),
+		spacingUI = previewScaler:ToUI(dispels.spacing or 0),
 		showBorder = dispels.showBorder ~= false,
-		frameBorderSizePx = addon.Utilities:ToPixels(border.thicknessPx or 1),
+		borderSizeUI = borderSizeUI,
+		borderInsetUI = (border.thicknessPx or 1) > 0 and borderSizeUI or 0,
+		iconInsetUI = previewScaler:ToUI(2),
 		texture = dispels.texture == "Flat" and "Flat" or "Gradient",
 		gradientDirection = gradientDirection,
 	}
@@ -155,10 +160,10 @@ local function ApplyPreviewFlat(frame, texture, color)
 	texture:Show()
 end
 
-local function ApplyPreviewBorder(frame, border, color)
+local function ApplyPreviewBorder(border, color, borderSize)
 	border:SetBackdrop({
 		edgeFile = "Interface\\Buttons\\WHITE8x8",
-		edgeSize = addon.Utilities:ToUI(frame.dataProvider:Scale(frame, addon.Utilities:ToPixels(1))),
+		edgeSize = borderSize,
 	})
 	border:SetBackdropBorderColor(color.r, color.g, color.b, 1)
 	border:Show()
@@ -189,33 +194,32 @@ local function ShowPreview(frame, container, previewSettings)
 		ApplyPreviewGradient(container.previewGradient, firstAura, color, previewSettings.gradientDirection)
 	end
 
-	local borderInset = addon.Utilities:ToUI(frame.dataProvider:Scale(frame, previewSettings.frameBorderSizePx))
+	local borderInset = previewSettings.borderInsetUI
 	container.previewBorder:ClearAllPoints()
 	container.previewBorder:SetPoint("TOPLEFT", container, "TOPLEFT", borderInset, -borderInset)
 	container.previewBorder:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -borderInset, borderInset)
 	container.previewBorder:SetFrameLevel(container:GetFrameLevel() + 1)
 
 	if previewSettings.showOverlay and previewSettings.showBorder and previewSettings.texture ~= "Flat" then
-		ApplyPreviewBorder(frame, container.previewBorder, color)
+		ApplyPreviewBorder(container.previewBorder, color, previewSettings.borderSizeUI)
 	else
 		container.previewBorder:Hide()
 	end
 
-	local iconSizePx = frame.dataProvider:Scale(frame, previewSettings.iconSizePx)
-	local spacingPx = frame.dataProvider:Scale(frame, previewSettings.spacingPx)
-	local insetPx = frame.dataProvider:Scale(frame, addon.Utilities:ToPixels(2))
-	local iconSize = addon.Utilities:ToUI(iconSizePx)
+	local iconSize = previewSettings.iconSizeUI
+	local step = iconSize + previewSettings.spacingUI
+	local inset = previewSettings.iconInsetUI
 	local anchor = previewSettings.anchor
 	local growRight = anchor == "TOPLEFT" or anchor == "BOTTOMLEFT"
-	local offsetXPx = growRight and insetPx or -insetPx
-	local offsetYPx = (anchor == "BOTTOMLEFT" or anchor == "BOTTOMRIGHT") and insetPx or -insetPx
+	local offsetX = growRight and inset or -inset
+	local offsetY = (anchor == "BOTTOMLEFT" or anchor == "BOTTOMRIGHT") and inset or -inset
 
 	for index = 1, 3 do
 		local icon = container.previewIcons[index]
 		local aura = auras[index]
 
 		if previewSettings.showIcons and aura then
-			local xOffsetPx = offsetXPx + (growRight and 1 or -1) * (index - 1) * (iconSizePx + spacingPx)
+			local xOffset = offsetX + (growRight and 1 or -1) * (index - 1) * step
 
 			icon:SetFrameLevel(38)
 			icon:ClearAllPoints()
@@ -223,8 +227,8 @@ local function ShowPreview(frame, container, previewSettings)
 				anchor,
 				container,
 				anchor,
-				addon.Utilities:ToUI(xOffsetPx),
-				addon.Utilities:ToUI(offsetYPx)
+				xOffset,
+				offsetY
 			)
 			icon:SetSize(iconSize, iconSize)
 			icon.texture:SetAtlas(aura.atlas)
@@ -267,4 +271,8 @@ function Dispels:Init()
 		module = self,
 		settingsReason = "dispelsSettingsChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+	end)
 end

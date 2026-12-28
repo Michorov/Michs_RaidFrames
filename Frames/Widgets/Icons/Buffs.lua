@@ -6,13 +6,13 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.Buffs = addon.Frames.Widgets.Icons.Buffs or {}
 
 local Buffs = addon.Frames.Widgets.Icons.Buffs
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local ENSURE_MAX_ICONS = 10
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
-
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local buffs = icons.buffs or {}
@@ -27,21 +27,24 @@ local function UpdateSettingsCache(settings)
 		end
 	end
 
+	local borderSizeUI = previewScaler:ToUI(buffs.borderSizePx ~= 0 and 1 or 0)
+
 	local result = {
 		enabled = buffs.enabled ~= false,
 		anchor = buffs.anchor or "BOTTOMRIGHT",
-		offsetXPx = addon.Utilities:ToPixels(buffs.offsetX or -2),
-		offsetYPx = addon.Utilities:ToPixels(buffs.offsetY or 2),
+		offsetXUI = previewScaler:ToUI(buffs.offsetX or -2),
+		offsetYUI = previewScaler:ToUI(buffs.offsetY or 2),
 		maxIcons = math.max(1, buffs.maxIcons or 6),
 		iconsPerRow = math.max(1, buffs.iconsPerRow or 3),
-		iconSizePx = addon.Utilities:ToPixels(buffs.iconSize or 20),
-		spacingPx = addon.Utilities:ToPixels(buffs.spacing or -1),
+		iconSizeUI = previewScaler:ToUI(buffs.iconSize or 20),
+		spacingUI = previewScaler:ToUI(buffs.spacing or -1),
 		showStacks = buffs.showStacks ~= false,
-		stacksFontSize = buffs.stacksFontSize or 10,
+		stacksFontSizeUI = previewScaler:ToUI(buffs.stacksFontSize or 10),
 		showCooldown = buffs.showCooldown == true,
-		cooldownFontSize = buffs.cooldownFontSize or 10,
+		cooldownFontSizeUI = previewScaler:ToUI(buffs.cooldownFontSize or 10),
 		showExternals = buffs.showExternals == true,
-		borderSizePx = addon.Utilities:ToPixels((buffs.borderSizePx ~= 0) and 1 or 0),
+		borderSizeUI = borderSizeUI,
+		countOffsetUI = borderSizeUI > 0 and borderSizeUI - previewScaler:ToUI(2) or 0,
 		auraSettingsBySpellID = auraSettingsBySpellID,
 	}
 
@@ -65,32 +68,26 @@ function Buffs:Ensure(frame)
 end
 
 local function UpdateContainerSettings(frame, container, cachedSettings)
-	local iconSizePx = frame.dataProvider:Scale(frame, cachedSettings.iconSizePx)
-	local spacingPx = frame.dataProvider:Scale(frame, cachedSettings.spacingPx)
-	local containerOffsetXPx = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local containerOffsetYPx = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
 	local visibleCols = math.min(cachedSettings.maxIcons, cachedSettings.iconsPerRow)
 	local rowCount = math.max(1, math.ceil(cachedSettings.maxIcons / cachedSettings.iconsPerRow))
 	local anchor = cachedSettings.anchor
 
-	local widthPx = (visibleCols * iconSizePx) + ((visibleCols - 1) * spacingPx)
-	local heightPx = (rowCount * iconSizePx) + ((rowCount - 1) * spacingPx)
+	local width = (visibleCols * cachedSettings.iconSizeUI) + ((visibleCols - 1) * cachedSettings.spacingUI)
+	local height = (rowCount * cachedSettings.iconSizeUI) + ((rowCount - 1) * cachedSettings.spacingUI)
 
 	container:ClearAllPoints()
 	container:SetPoint(
 		anchor,
 		frame,
 		anchor,
-		addon.Utilities:ToUI(containerOffsetXPx),
-		addon.Utilities:ToUI(containerOffsetYPx)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
-	container:SetSize(addon.Utilities:ToUI(widthPx), addon.Utilities:ToUI(heightPx))
+	container:SetSize(width, height)
 end
 
-local function UpdateIconSettings(frame, container, cachedSettings)
-	local iconSizePx = frame.dataProvider:Scale(frame, cachedSettings.iconSizePx)
-	local spacingPx = frame.dataProvider:Scale(frame, cachedSettings.spacingPx)
-	local stepPx = iconSizePx + spacingPx
+local function UpdateIconSettings(container, cachedSettings)
+	local step = cachedSettings.iconSizeUI + cachedSettings.spacingUI
 	local anchor = cachedSettings.anchor
 
 	local xDirection = anchor:find("LEFT", 1, true) and 1 or -1
@@ -103,20 +100,20 @@ local function UpdateIconSettings(frame, container, cachedSettings)
 			container.icons[i] = icon
 		end
 
-		addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyCountSettings(icon, cachedSettings, frame)
-		addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, cachedSettings, frame)
+		addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyCountSettings(icon, cachedSettings)
+		addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, cachedSettings)
 
 		local gridIndex = i - 1
 		local column = gridIndex % cachedSettings.iconsPerRow
 		local row = math.floor(gridIndex / cachedSettings.iconsPerRow)
 
-		local offsetXPx = column * stepPx * xDirection
-		local offsetYPx = row * stepPx * yDirection
+		local offsetX = column * step * xDirection
+		local offsetY = row * step * yDirection
 
 		icon:ClearAllPoints()
-		icon:SetPoint(anchor, container, anchor, addon.Utilities:ToUI(offsetXPx), addon.Utilities:ToUI(offsetYPx))
+		icon:SetPoint(anchor, container, anchor, offsetX, offsetY)
 	end
 
 	for i = cachedSettings.maxIcons + 1, #container.icons do
@@ -137,7 +134,7 @@ function Buffs:UpdateSettings(frame, settings)
 	local cachedSettings = UpdateSettingsCache(settings)
 
 	UpdateContainerSettings(frame, container, cachedSettings)
-	UpdateIconSettings(frame, container, cachedSettings)
+	UpdateIconSettings(container, cachedSettings)
 end
 
 function Buffs:UpdateState(frame, settings)
@@ -278,4 +275,8 @@ function Buffs:Init()
 		settingsReason = "buffAurasSettingsChanged",
 		stateReason = "aurasStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+	end)
 end

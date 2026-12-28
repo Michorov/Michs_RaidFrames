@@ -5,6 +5,7 @@ addon.Frames.ManagedContainers = addon.Frames.ManagedContainers or {}
 addon.Frames.ManagedContainers.DispelsOverlay = addon.Frames.ManagedContainers.DispelsOverlay or {}
 
 local DispelsOverlay = addon.Frames.ManagedContainers.DispelsOverlay
+local liveScaler = addon.PixelPerfectLiveScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
@@ -12,17 +13,16 @@ local function UpdateSettingsCache(settings)
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local dispels = icons.dispels or {}
-	local size = (settings and settings.size) or {}
 	local border = (settings and settings.border) or {}
 	local gradientDirection = dispels.gradientDirection == 1 and 1 or 0
+	local borderSizeUI = liveScaler:ToUI(1)
 
 	settingsCache[settings] = {
 		showBorder = dispels.showBorder ~= false,
 		texture = dispels.texture == "Flat" and "Flat" or "Gradient",
 		gradientDirection = gradientDirection,
-		frameWidthPx = addon.Utilities:ToPixels(size.width or 128),
-		frameHeightPx = addon.Utilities:ToPixels(size.height or 64),
-		frameBorderThicknessPx = addon.Utilities:ToPixels(border.thicknessPx or 1),
+		borderSizeUI = borderSizeUI,
+		borderInsetUI = (border.thicknessPx or 1) > 0 and borderSizeUI or 0,
 	}
 
 	return settingsCache[settings]
@@ -30,8 +30,8 @@ end
 
 local function UpdateBorder(button, cachedSettings)
 	local border = button.border
-	local inset = addon.Utilities:ToUI(addon.Utilities:Scale(cachedSettings.frameBorderThicknessPx))
-	local thickness = addon.Utilities:ToUI(addon.Utilities:Scale(addon.Utilities:ToPixels(1)))
+	local inset = cachedSettings.borderInsetUI
+	local thickness = cachedSettings.borderSizeUI
 
 	border:ClearAllPoints()
 	border:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
@@ -126,6 +126,10 @@ local function InitializeButton(button, container, color)
 	button.flatTexture = flatTexture
 	button.color = color
 	container.overlayButtons[button] = true
+
+	local cachedSettings = container.cachedSettings
+	UpdateBorder(button, cachedSettings)
+	UpdateTexture(button, cachedSettings.texture, cachedSettings.gradientDirection)
 end
 
 function DispelsOverlay:Ensure(frame, settings, dispelTypes, filters)
@@ -143,6 +147,7 @@ function DispelsOverlay:Ensure(frame, settings, dispelTypes, filters)
 	container:SetFrameLevel(10)
 	container.wrapper = wrapper
 	container.overlayButtons = {}
+	container.cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 	container:SetPoint("TOPLEFT", wrapper, "TOPLEFT", 0, 0)
 	container:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis.Horizontal)
 	container:SetFlowLayoutAnchorPoint("TOPLEFT")
@@ -187,9 +192,9 @@ function DispelsOverlay:UpdateSettings(frame, settings, dispelTypes, filters)
 	end
 
 	local cachedSettings = UpdateSettingsCache(settings)
+	container.cachedSettings = cachedSettings
 	local wrapper = container.wrapper
-	local width = addon.Utilities:ToUI(addon.Utilities:ScaleEven(cachedSettings.frameWidthPx))
-	local height = addon.Utilities:ToUI(addon.Utilities:ScaleEven(cachedSettings.frameHeightPx))
+	local width, height = frame:GetSize()
 
 	wrapper:ClearAllPoints()
 	if cachedSettings.texture == "Flat" then

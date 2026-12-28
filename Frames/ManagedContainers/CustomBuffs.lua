@@ -5,6 +5,7 @@ addon.Frames.ManagedContainers = addon.Frames.ManagedContainers or {}
 addon.Frames.ManagedContainers.CustomBuffs = addon.Frames.ManagedContainers.CustomBuffs or {}
 
 local CustomBuffs = addon.Frames.ManagedContainers.CustomBuffs
+local liveScaler = addon.PixelPerfectLiveScaler
 local AuraButtons = addon.Frames.ManagedContainers.AuraButtons
 
 local settingsCache = setmetatable({}, { __mode = "k" })
@@ -22,6 +23,8 @@ local function UpdateSettingsCache(settings)
 	local customBuffs = icons.customBuffs or {}
 	local classAuras = customBuffs[classFileName] or {}
 	local specAuras = classAuras[specID] or classAuras[-1] or {}
+	local borderSizeUI = liveScaler:ToUI(1)
+	local countOffsetUI = borderSizeUI - liveScaler:ToUI(2)
 	local slotKeys = {}
 	local slotSettings = {}
 
@@ -52,14 +55,15 @@ local function UpdateSettingsCache(settings)
 			end
 			slotSettings[GetSlotKey(entryID)] = {
 				anchor = icon.anchor or "CENTER",
-				offsetXPx = addon.Utilities:ToPixels(icon.offsetX or 0),
-				offsetYPx = addon.Utilities:ToPixels(icon.offsetY or 0),
-				iconSizePx = addon.Utilities:ToPixels(icon.iconSize or 16),
-				borderSizePx = addon.Utilities:ToPixels(1),
+				offsetXUI = liveScaler:ToUI(icon.offsetX or 0),
+				offsetYUI = liveScaler:ToUI(icon.offsetY or 0),
+				iconSizeUI = liveScaler:ToUI(icon.iconSize or 16),
+				borderSizeUI = borderSizeUI,
+				countOffsetUI = countOffsetUI,
 				showStacks = icon.showStacks == true,
-				stacksFontSize = icon.stacksFontSize or 10,
+				stacksFontSizeUI = liveScaler:ToUI(icon.stacksFontSize or 10),
 				showCooldown = icon.showCooldown == true,
-				cooldownFontSize = icon.cooldownFontSize or 10,
+				cooldownFontSizeUI = liveScaler:ToUI(icon.cooldownFontSize or 10),
 				showTooltips = buffs.showTooltips == true,
 				colorTexture = icon.colorTexture == true,
 				colorTextureColor = {
@@ -79,12 +83,6 @@ local function UpdateSettingsCache(settings)
 	}
 
 	return settingsCache[settings]
-end
-
-local function ApplySlotIconSettings(button, cachedSettings)
-	local scaledIconSizePx = addon.Utilities:ScaleEven(cachedSettings.iconSizePx)
-
-	button:SetSize(addon.Utilities:ToUI(scaledIconSizePx), addon.Utilities:ToUI(scaledIconSizePx))
 end
 
 local function ApplySlotTextureSettings(button, cachedSettings)
@@ -112,23 +110,17 @@ end
 local function UpdateSlotButtonSettings(frame, slotKey, cachedSettings)
 	local container = frame.managedContainers.customBuffs
 	local slotButton = container.auraSlots[slotKey]
-	local scaledOffsetXPx = addon.Utilities:Scale(cachedSettings.offsetXPx)
-	local scaledOffsetYPx = addon.Utilities:Scale(cachedSettings.offsetYPx)
 
-	ApplySlotIconSettings(slotButton, cachedSettings)
 	ApplySlotTextureSettings(slotButton, cachedSettings)
-	AuraButtons:ApplyBorderSettings(slotButton, cachedSettings)
-	AuraButtons:ApplyCooldownSettings(slotButton, cachedSettings)
-	AuraButtons:ApplyCountSettings(slotButton, cachedSettings)
-	AuraButtons:ApplyTooltipSettings(slotButton, cachedSettings)
+	AuraButtons:ApplySettings(slotButton, cachedSettings)
 
 	slotButton:ClearAllPoints()
 	slotButton:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(scaledOffsetXPx),
-		addon.Utilities:ToUI(scaledOffsetYPx)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
 end
 

@@ -98,52 +98,33 @@ function AuraButtons:Initialize(button, container)
 	button:SetApplicationCount(count, {})
 end
 
-local function ApplyIconInsets(button, cachedSettings)
-	local scaledBorderSizePx = math.max(0, addon.Utilities:Scale(cachedSettings.borderSizePx))
-
+local function ApplyIconInsets(button, borderSize)
 	button.icon:ClearAllPoints()
-	button.icon:SetPoint(
-		"TOPLEFT",
-		button,
-		"TOPLEFT",
-		addon.Utilities:ToUI(scaledBorderSizePx),
-		-addon.Utilities:ToUI(scaledBorderSizePx)
-	)
-	button.icon:SetPoint(
-		"BOTTOMRIGHT",
-		button,
-		"BOTTOMRIGHT",
-		-addon.Utilities:ToUI(scaledBorderSizePx),
-		addon.Utilities:ToUI(scaledBorderSizePx)
-	)
+	button.icon:SetPoint("TOPLEFT", button, "TOPLEFT", borderSize, -borderSize)
+	button.icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -borderSize, borderSize)
 end
 
 function AuraButtons:ApplyIconSettings(button, cachedSettings)
-	local scaledIconSizePx = cachedSettings.useEvenIconSize
-		and addon.Utilities:ScaleEven(cachedSettings.iconSizePx)
-		or addon.Utilities:Scale(cachedSettings.iconSizePx)
-
-	button:SetSize(addon.Utilities:ToUI(scaledIconSizePx), addon.Utilities:ToUI(scaledIconSizePx))
+	button:SetSize(cachedSettings.iconSizeUI, cachedSettings.iconSizeUI)
 end
 
 function AuraButtons:ApplyBorderSettings(button, cachedSettings)
-	local scaledBorderSizePx = math.max(0, addon.Utilities:Scale(cachedSettings.borderSizePx))
-	local borderSize = addon.Utilities:ToUI(scaledBorderSizePx)
+	local borderSize = cachedSettings.borderSizeUI
 	local border = button.border
 	local edges = border.edges
 	local innerBorder = button.innerBorder
 	local innerEdges = innerBorder and innerBorder.edges
 
-	ApplyIconInsets(button, cachedSettings)
+	ApplyIconInsets(button, borderSize)
 
-	border:SetShown(scaledBorderSizePx > 0)
+	border:SetShown(borderSize > 0)
 	edges.top:SetHeight(borderSize)
 	edges.bottom:SetHeight(borderSize)
 	edges.left:SetWidth(borderSize)
 	edges.right:SetWidth(borderSize)
 
 	if innerBorder and innerEdges then
-		innerBorder:SetShown(scaledBorderSizePx > 0)
+		innerBorder:SetShown(borderSize > 0)
 		innerBorder:ClearAllPoints()
 		innerBorder:SetPoint("TOPLEFT", button, "TOPLEFT", borderSize, -borderSize)
 		innerBorder:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -borderSize, borderSize)
@@ -163,30 +144,34 @@ function AuraButtons:ApplyCooldownSettings(button, cachedSettings)
 	button.cooldown:SetHideCountdownNumbers(not cachedSettings.showCooldown)
 
 	if cachedSettings.showCooldown and button.cooldown.SetCountdownFont then
-		local scaledSize = addon.Utilities:ScaleFont(cachedSettings.cooldownFontSize)
-		local fontName = "MRF_CooldownFont_" .. tostring(scaledSize)
+		local fontSize = cachedSettings.cooldownFontSizeUI
+		local fontName = "MRF_CooldownFont_" .. tostring(fontSize)
 		local cooldownFont = _G[fontName]
 		if not cooldownFont then
 			cooldownFont = CreateFont(fontName)
 		end
-		cooldownFont:SetFont(addon.Utilities:GetGameFontNormalPath(), scaledSize, "OUTLINE")
+		cooldownFont:SetFont(addon.Utilities:GetGameFontNormalPath(), fontSize, "OUTLINE")
 		button.cooldown:SetCountdownFont(fontName)
 	end
 end
 
 function AuraButtons:ApplyCountSettings(button, cachedSettings)
-	local scaledStacksFontSize = addon.Utilities:ScaleFont(cachedSettings.stacksFontSize)
-	local scaledBorderSizePx = math.max(0, addon.Utilities:Scale(cachedSettings.borderSizePx))
-	local countOffsetPx = scaledBorderSizePx > 0 and scaledBorderSizePx - 2 or 0
-
-	button.count:SetFont(addon.Utilities:GetGameFontNormalPath(), scaledStacksFontSize, "OUTLINE")
+	button.count:SetFont(addon.Utilities:GetGameFontNormalPath(), cachedSettings.stacksFontSizeUI, "OUTLINE")
 	button.count:ClearAllPoints()
 	button.count:SetAlpha(cachedSettings.showStacks and 1 or 0)
 	button.count:SetPoint(
 		"BOTTOMRIGHT",
 		button,
 		"BOTTOMRIGHT",
-		-addon.Utilities:ToUI(countOffsetPx),
-		addon.Utilities:ToUI(countOffsetPx)
+		-cachedSettings.countOffsetUI,
+		cachedSettings.countOffsetUI
 	)
+end
+
+function AuraButtons:ApplySettings(button, cachedSettings)
+	self:ApplyIconSettings(button, cachedSettings)
+	self:ApplyBorderSettings(button, cachedSettings)
+	self:ApplyCooldownSettings(button, cachedSettings)
+	self:ApplyCountSettings(button, cachedSettings)
+	self:ApplyTooltipSettings(button, cachedSettings)
 end

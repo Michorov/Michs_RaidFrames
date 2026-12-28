@@ -92,37 +92,14 @@ function IconManager:CreateIcon(container, iconFrameLevelDelta)
 	return icon
 end
 
-local function ApplyTextureInsets(icon, settings, frame)
-	local dataProvider = frame.dataProvider
-	local scaledBorderSizePx = math.max(0, dataProvider:Scale(frame, settings.borderSizePx))
-
+local function ApplyTextureInsets(icon, borderSize)
 	icon.texture:ClearAllPoints()
-	icon.texture:SetPoint(
-		"TOPLEFT",
-		icon,
-		"TOPLEFT",
-		addon.Utilities:ToUI(scaledBorderSizePx),
-		-addon.Utilities:ToUI(scaledBorderSizePx)
-	)
-	icon.texture:SetPoint(
-		"BOTTOMRIGHT",
-		icon,
-		"BOTTOMRIGHT",
-		-addon.Utilities:ToUI(scaledBorderSizePx),
-		addon.Utilities:ToUI(scaledBorderSizePx)
-	)
+	icon.texture:SetPoint("TOPLEFT", icon, "TOPLEFT", borderSize, -borderSize)
+	icon.texture:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -borderSize, borderSize)
 end
 
-function IconManager:ApplyIconSizeSettings(icon, settings, frame)
-	local dataProvider = frame.dataProvider
-	local scaledIconSizePx = dataProvider:Scale(frame, settings.iconSizePx)
-	icon:SetSize(addon.Utilities:ToUI(scaledIconSizePx), addon.Utilities:ToUI(scaledIconSizePx))
-end
-
-function IconManager:ApplyEvenIconSizeSettings(icon, settings, frame)
-	local dataProvider = frame.dataProvider
-	local scaledIconSizePx = dataProvider:ScaleEven(frame, settings.iconSizePx)
-	icon:SetSize(addon.Utilities:ToUI(scaledIconSizePx), addon.Utilities:ToUI(scaledIconSizePx))
+function IconManager:ApplyIconSizeSettings(icon, settings)
+	icon:SetSize(settings.iconSizeUI, settings.iconSizeUI)
 end
 
 function IconManager:ApplyBorderColor(icon, color)
@@ -137,13 +114,12 @@ function IconManager:ApplyBorderColor(icon, color)
 	icon.border:SetBackdropBorderColor(color.r, color.g, color.b, color.a or 1)
 end
 
-function IconManager:ApplyBorderSettings(icon, settings, frame)
-	local dataProvider = frame.dataProvider
-	local scaledBorderSizePx = math.max(0, dataProvider:Scale(frame, settings.borderSizePx))
+function IconManager:ApplyBorderSettings(icon, settings)
+	local borderSize = settings.borderSizeUI
 
-	ApplyTextureInsets(icon, settings, frame)
+	ApplyTextureInsets(icon, borderSize)
 
-	if scaledBorderSizePx <= 0 then
+	if borderSize <= 0 then
 		icon.border:SetBackdrop(nil)
 		icon.border:Hide()
 		return
@@ -152,19 +128,14 @@ function IconManager:ApplyBorderSettings(icon, settings, frame)
 	icon.border:Show()
 	icon.border:SetBackdrop({
 		edgeFile = "Interface\\Buttons\\WHITE8x8",
-		edgeSize = addon.Utilities:ToUI(scaledBorderSizePx),
+		edgeSize = borderSize,
 	})
 
 	self:ApplyBorderColor(icon, { r = 0, g = 0, b = 0, a = 1 })
 end
 
-function IconManager:ApplyCountSettings(icon, settings, frame)
-	local dataProvider = frame.dataProvider
-	local scaledFontSize = dataProvider:ScaleFont(frame, settings.stacksFontSize)
-	local scaledBorderSizePx = math.max(0, dataProvider:Scale(frame, settings.borderSizePx))
-	local countOffsetPx = scaledBorderSizePx > 0 and scaledBorderSizePx - 2 or 0
-
-	icon.countText:SetFont(addon.Utilities:GetGameFontNormalPath(), scaledFontSize, "OUTLINE")
+function IconManager:ApplyCountSettings(icon, settings)
+	icon.countText:SetFont(addon.Utilities:GetGameFontNormalPath(), settings.stacksFontSizeUI, "OUTLINE")
 	icon.countText:ClearAllPoints()
 	icon.countText:SetTextColor(1, 1, 1, 1)
 	icon.countText:SetShown(settings.showStacks)
@@ -172,25 +143,24 @@ function IconManager:ApplyCountSettings(icon, settings, frame)
 		"BOTTOMRIGHT",
 		icon,
 		"BOTTOMRIGHT",
-		-addon.Utilities:ToUI(countOffsetPx),
-		addon.Utilities:ToUI(countOffsetPx)
+		-settings.countOffsetUI,
+		settings.countOffsetUI
 	)
 end
 
-function IconManager:ApplyCooldownSettings(icon, settings, frame)
+function IconManager:ApplyCooldownSettings(icon, settings)
 	if icon.cooldown and icon.cooldown.SetHideCountdownNumbers then
 		icon.cooldown:SetHideCountdownNumbers(not settings.showCooldown)
 	end
 
 	if settings.showCooldown and icon.cooldown and icon.cooldown.SetCountdownFont then
-		local dataProvider = frame.dataProvider
-		local scaledSize = dataProvider:ScaleFont(frame, settings.cooldownFontSize)
-		local fontName = "MRF_CooldownFont_" .. tostring(scaledSize)
+		local fontSize = settings.cooldownFontSizeUI
+		local fontName = "MRF_CooldownFont_" .. tostring(fontSize)
 		local cooldownFont = _G[fontName]
 		if not cooldownFont then
 			cooldownFont = CreateFont(fontName)
 		end
-		cooldownFont:SetFont(addon.Utilities:GetGameFontNormalPath(), scaledSize, "OUTLINE")
+		cooldownFont:SetFont(addon.Utilities:GetGameFontNormalPath(), fontSize, "OUTLINE")
 		icon.cooldown:SetCountdownFont(fontName)
 	end
 end

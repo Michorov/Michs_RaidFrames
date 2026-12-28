@@ -6,12 +6,12 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.CustomBuffs = addon.Frames.Widgets.Icons.CustomBuffs or {}
 
 local CustomBuffs = addon.Frames.Widgets.Icons.CustomBuffs
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
-
 	local classFileName = addon.Utilities:GetPlayerClassFileName()
 	local specID = addon.Utilities:GetPlayerSpecID()
 	local section = (settings and settings.widgets and settings.widgets.icons and settings.widgets.icons.customBuffs)
@@ -19,6 +19,8 @@ local function UpdateSettingsCache(settings)
 	local classAuras = section[classFileName] or {}
 	local specAuras = classAuras[specID] or classAuras[-1] or {}
 
+	local borderSizeUI = previewScaler:ToUI(1)
+	local countOffsetUI = borderSizeUI - previewScaler:ToUI(2)
 	local iconSettings = {}
 	local entryIDsBySpellID = {}
 	for entryID, iconData in pairs(specAuras) do
@@ -30,14 +32,15 @@ local function UpdateSettingsCache(settings)
 			end
 			iconSettings[entryID] = {
 				anchor = icon.anchor or "CENTER",
-				offsetXPx = addon.Utilities:ToPixels(icon.offsetX or 0),
-				offsetYPx = addon.Utilities:ToPixels(icon.offsetY or 0),
-				iconSizePx = addon.Utilities:ToPixels(icon.iconSize or 16),
-				borderSizePx = addon.Utilities:ToPixels(1),
+				offsetXUI = previewScaler:ToUI(icon.offsetX or 0),
+				offsetYUI = previewScaler:ToUI(icon.offsetY or 0),
+				iconSizeUI = previewScaler:ToUI(icon.iconSize or 16),
+				borderSizeUI = borderSizeUI,
+				countOffsetUI = countOffsetUI,
 				showStacks = icon.showStacks == true,
-				stacksFontSize = icon.stacksFontSize or 10,
+				stacksFontSizeUI = previewScaler:ToUI(icon.stacksFontSize or 10),
 				showCooldown = icon.showCooldown == true,
-				cooldownFontSize = icon.cooldownFontSize or 10,
+				cooldownFontSizeUI = previewScaler:ToUI(icon.cooldownFontSize or 10),
 				colorTexture = icon.colorTexture == true,
 				colorTextureColor = {
 					r = color.r or 1,
@@ -97,33 +100,29 @@ function CustomBuffs:UpdateSettings(frame, settings)
 
 	local cachedSettings = UpdateSettingsCache(settings)
 
-	for spellId, iconSettings in pairs(cachedSettings.specAuras) do
+	for spellId, auraSettings in pairs(cachedSettings.specAuras) do
 		local icon = customBuffs[spellId]
 
-		if iconSettings.enabled then
+		if auraSettings.enabled then
 			if not icon then
 				icon = addon.Frames.Managers.IconManager:CreateIcon(frame.customBuffsFrame, 1)
 				customBuffs[spellId] = icon
 			end
 
-			local s = cachedSettings.iconSettings[spellId]
-			local scaledIconSizePx = frame.dataProvider:ScaleEven(frame, s.iconSizePx)
-			local scaledOffsetXPx = frame.dataProvider:Scale(frame, s.offsetXPx)
-			local scaledOffsetYPx = frame.dataProvider:Scale(frame, s.offsetYPx)
-
-			icon:SetSize(addon.Utilities:ToUI(scaledIconSizePx), addon.Utilities:ToUI(scaledIconSizePx))
+			local iconSettings = cachedSettings.iconSettings[spellId]
+			addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, iconSettings)
 			icon:ClearAllPoints()
 			icon:SetPoint(
-				s.anchor,
+				iconSettings.anchor,
 				frame.customBuffsFrame,
-				s.anchor,
-				addon.Utilities:ToUI(scaledOffsetXPx),
-				addon.Utilities:ToUI(scaledOffsetYPx)
+				iconSettings.anchor,
+				iconSettings.offsetXUI,
+				iconSettings.offsetYUI
 			)
 
-			addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, s, frame)
-			addon.Frames.Managers.IconManager:ApplyCountSettings(icon, s, frame)
-			addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, s, frame)
+			addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, iconSettings)
+			addon.Frames.Managers.IconManager:ApplyCountSettings(icon, iconSettings)
+			addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, iconSettings)
 		elseif icon then
 			icon:Hide()
 		end
@@ -195,4 +194,8 @@ function CustomBuffs:Init()
 		settingsReason = "customBuffSettingsChanged",
 		stateReason = "aurasStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("customBuffSettingsChanged")
+	end)
 end
