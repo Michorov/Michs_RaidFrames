@@ -56,6 +56,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function BuildCandidateFilters(cachedSettings)
@@ -76,9 +77,8 @@ local function BuildCandidateFilters(cachedSettings)
 	return candidateFilters
 end
 
-local function UpdateContainerSettings(frame, settings)
+local function UpdateContainerSettings(frame, cachedSettings)
 	local container = frame.managedContainers.debuffs
-	local cachedSettings = settingsCache[settings]
 
 	local containerOffsetXPx = addon.Utilities:Scale(cachedSettings.offsetXPx)
 	local containerOffsetYPx = addon.Utilities:Scale(cachedSettings.offsetYPx)
@@ -117,9 +117,8 @@ local function UpdateContainerSettings(frame, settings)
 	end
 end
 
-local function UpdateAuraGroupSettings(frame, settings)
+local function UpdateAuraGroupSettings(frame, cachedSettings)
 	local container = frame.managedContainers.debuffs
-	local cachedSettings = settingsCache[settings]
 
 	local spacing = addon.Utilities:ToUI(addon.Utilities:Scale(cachedSettings.spacingPx))
 	local maxFrameCount = cachedSettings.enabled and cachedSettings.maxIcons or 0
@@ -176,9 +175,8 @@ local function RegisterDebuffBorder(button)
 	button.debuffBorderRegistered = true
 end
 
-local function UpdateButtonsSettings(frame, settings)
+local function UpdateButtonsSettings(frame, cachedSettings)
 	local container = frame.managedContainers.debuffs
-	local cachedSettings = settingsCache[settings]
 
 	for button in pairs(container.auraButtons or {}) do
 		AuraButtons:ApplyIconSettings(button, cachedSettings)
@@ -200,9 +198,7 @@ function Debuffs:Ensure(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.managedContainers.debuffs then
 		return
@@ -212,11 +208,11 @@ function Debuffs:Ensure(frame, settings)
 	container:SetFrameLevel(45)
 
 	frame.managedContainers.debuffs = container
-	UpdateContainerSettings(frame, settings)
+	UpdateContainerSettings(frame, cachedSettings)
 
 	container:AddAuraGroup("debuffs", "HARMFUL", {
 		maxFrameCount = 0,
-		candidateFilters = BuildCandidateFilters(settingsCache[settings]),
+		candidateFilters = BuildCandidateFilters(cachedSettings),
 		sortMethod = AuraContainerSortMethod.UnitFrameDebuff,
 		sortDirection = AuraContainerSortDirection.Normal,
 		initializeFrame = function(button)
@@ -231,23 +227,24 @@ function Debuffs:Ensure(frame, settings)
 end
 
 function Debuffs:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.debuffs
 
-	if frame.frameType == "preview" then
+	if not container then
 		return
 	end
 
-	UpdateButtonsSettings(frame, settings)
-	UpdateContainerSettings(frame, settings)
-	UpdateAuraGroupSettings(frame, settings)
+	local cachedSettings = UpdateSettingsCache(settings)
+
+	UpdateButtonsSettings(frame, cachedSettings)
+	UpdateContainerSettings(frame, cachedSettings)
+	UpdateAuraGroupSettings(frame, cachedSettings)
 end
 
 function Debuffs:UpdateState(frame, settings)
-	if frame.frameType == "preview" then
-		return
-	end
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.debuffs
 
-	local container = frame.managedContainers.debuffs
 	if not container then
 		return
 	end

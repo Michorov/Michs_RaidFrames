@@ -71,6 +71,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function ShouldShow(frame, cachedSettings)
@@ -115,11 +116,10 @@ local function InitializePresenceButton(button, container)
 	end
 end
 
-local function UpdateManagedSettings(frame, settings)
+local function UpdateManagedSettings(frame, cachedSettings)
 	local container = frame.managedContainers.raidBuffReminder
 	local wrapper = container.wrapper
 	local icon = container.icon
-	local cachedSettings = settingsCache[settings]
 	local scaledIconSizePx = addon.Utilities:ScaleEven(cachedSettings.iconSizePx)
 	local scaledBorderSizePx = math.max(0, addon.Utilities:Scale(cachedSettings.borderSizePx))
 	local scaledOffsetXPx = addon.Utilities:Scale(cachedSettings.offsetXPx)
@@ -184,10 +184,7 @@ function RaidBuffReminder:Ensure(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.managedContainers.raidBuffReminder then
 		return
@@ -218,36 +215,35 @@ function RaidBuffReminder:Ensure(frame, settings)
 		end,
 	})
 
-	UpdateManagedSettings(frame, settings)
+	UpdateManagedSettings(frame, cachedSettings)
 	self:UpdateState(frame, settings)
 end
 
 function RaidBuffReminder:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.raidBuffReminder
 
-	if frame.frameType == "preview" then
-		return
-	end
-
-	UpdateManagedSettings(frame, settings)
-	self:UpdateState(frame, settings)
-end
-
-function RaidBuffReminder:UpdateState(frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-
-	if frame.frameType == "preview" then
-		return
-	end
-
-	local container = frame.managedContainers.raidBuffReminder
 	if not container then
 		return
 	end
 
-	container.wrapper:SetShown(ShouldShow(frame, settingsCache[settings]))
+	local cachedSettings = UpdateSettingsCache(settings)
+
+	UpdateManagedSettings(frame, cachedSettings)
+	self:UpdateState(frame, settings)
+end
+
+function RaidBuffReminder:UpdateState(frame, settings)
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.raidBuffReminder
+
+	if not container then
+		return
+	end
+
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
+
+	container.wrapper:SetShown(ShouldShow(frame, cachedSettings))
 end
 
 function RaidBuffReminder:SetUnit(frame, settings)

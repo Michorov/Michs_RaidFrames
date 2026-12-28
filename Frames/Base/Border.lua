@@ -13,53 +13,58 @@ local settingsCache = setmetatable({}, { __mode = "k" })
 local function UpdateSettingsCache(frame, settings)
 	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
-	local result = {
+	settingsCache[settings] = {
 		showBorder = settings.border.thicknessPx > 0,
 		borderSizeUI = scaler:ToUI(1),
 	}
 
-	settingsCache[settings] = result
+	return settingsCache[settings]
 end
 
 function Border:Ensure(frame)
 	local border = frame.border
 
-	if not border then
-		border = CreateFrame("Frame", nil, frame)
-		border:SetAllPoints(frame)
-		border:SetFrameLevel(25)
-
-		border.top = border:CreateTexture(nil, "OVERLAY", nil, 0)
-		border.bottom = border:CreateTexture(nil, "OVERLAY", nil, 0)
-		border.left = border:CreateTexture(nil, "OVERLAY", nil, 0)
-		border.right = border:CreateTexture(nil, "OVERLAY", nil, 0)
-
-		border.left:SetPoint("TOPLEFT", border, "TOPLEFT", 0, 0)
-		border.left:SetPoint("BOTTOMLEFT", border, "BOTTOMLEFT", 0, 0)
-
-		border.right:SetPoint("TOPRIGHT", border, "TOPRIGHT", 0, 0)
-		border.right:SetPoint("BOTTOMRIGHT", border, "BOTTOMRIGHT", 0, 0)
-
-		border.top:SetPoint("TOPLEFT", border.left, "TOPRIGHT", 0, 0)
-		border.top:SetPoint("TOPRIGHT", border.right, "TOPLEFT", 0, 0)
-
-		border.bottom:SetPoint("BOTTOMLEFT", border.left, "BOTTOMRIGHT", 0, 0)
-		border.bottom:SetPoint("BOTTOMRIGHT", border.right, "BOTTOMLEFT", 0, 0)
-
-		border.top:SetColorTexture(0, 0, 0, 1)
-		border.bottom:SetColorTexture(0, 0, 0, 1)
-		border.left:SetColorTexture(0, 0, 0, 1)
-		border.right:SetColorTexture(0, 0, 0, 1)
-
-		frame.border = border
+	if border then
+		return
 	end
+
+	border = CreateFrame("Frame", nil, frame)
+	border:SetAllPoints(frame)
+	border:SetFrameLevel(25)
+
+	border.top = border:CreateTexture(nil, "OVERLAY", nil, 0)
+	border.bottom = border:CreateTexture(nil, "OVERLAY", nil, 0)
+	border.left = border:CreateTexture(nil, "OVERLAY", nil, 0)
+	border.right = border:CreateTexture(nil, "OVERLAY", nil, 0)
+
+	border.left:SetPoint("TOPLEFT", border, "TOPLEFT", 0, 0)
+	border.left:SetPoint("BOTTOMLEFT", border, "BOTTOMLEFT", 0, 0)
+
+	border.right:SetPoint("TOPRIGHT", border, "TOPRIGHT", 0, 0)
+	border.right:SetPoint("BOTTOMRIGHT", border, "BOTTOMRIGHT", 0, 0)
+
+	border.top:SetPoint("TOPLEFT", border.left, "TOPRIGHT", 0, 0)
+	border.top:SetPoint("TOPRIGHT", border.right, "TOPLEFT", 0, 0)
+
+	border.bottom:SetPoint("BOTTOMLEFT", border.left, "BOTTOMRIGHT", 0, 0)
+	border.bottom:SetPoint("BOTTOMRIGHT", border.right, "BOTTOMLEFT", 0, 0)
+
+	border.top:SetColorTexture(0, 0, 0, 1)
+	border.bottom:SetColorTexture(0, 0, 0, 1)
+	border.left:SetColorTexture(0, 0, 0, 1)
+	border.right:SetColorTexture(0, 0, 0, 1)
+
+	frame.border = border
 end
 
 function Border:UpdateSettings(frame, settings)
-	UpdateSettingsCache(frame, settings)
-	local cachedSettings = settingsCache[settings]
-
 	local border = frame.border
+
+	if not border then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.showBorder then
 		border:Hide()

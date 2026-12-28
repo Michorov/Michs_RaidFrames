@@ -39,6 +39,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function IsGroupUnit(unit)
@@ -50,10 +51,7 @@ local function IsBossUnit(unit)
 end
 
 local function ApplyHealthColor(healthBar, frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	local color = cachedSettings.color
 	if not cachedSettings.classColor then
@@ -88,26 +86,39 @@ local function ApplyHealthColor(healthBar, frame, settings)
 end
 
 function Health:Ensure(frame)
-	if not frame.healthBar then
-		local healthBar = CreateFrame("StatusBar", nil, frame)
-		healthBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-		healthBar:SetAllPoints()
-		healthBar:SetMinMaxValues(0, 1)
-		healthBar:SetValue(0)
-		frame.healthBar = healthBar
+	local healthBar = frame.healthBar
+
+	if healthBar then
+		return
 	end
+
+	healthBar = CreateFrame("StatusBar", nil, frame)
+	healthBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+	healthBar:SetAllPoints()
+	healthBar:SetMinMaxValues(0, 1)
+	healthBar:SetValue(0)
+
+	frame.healthBar = healthBar
 end
 
 function Health:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
-
 	local healthBar = frame.healthBar
+
+	if not healthBar then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(settings)
+
 	healthBar:SetStatusBarTexture(addon.Styles.Textures:Fetch(cachedSettings.texture))
 end
 
 function Health:UpdateState(frame, settings)
 	local healthBar = frame.healthBar
+
+	if not healthBar then
+		return
+	end
 
 	local current, max = frame.dataProvider:GetHealth(frame)
 	if current == nil or max == nil then

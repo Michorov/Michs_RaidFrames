@@ -46,13 +46,16 @@ local function UpdateSettingsCache(frame, settings)
 
 	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
-	settingsCache[settings] = {
+	local result = {
 		enabled = power.enabled,
 		healerOnly = power.healerOnly,
 		texture = texture,
 		heightUI = scaler:ToUI(power.height),
 		borderSizeUI = scaler:ToUI(math.min(1, power.borderThicknessPx)),
 	}
+
+	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateEvents()
@@ -93,11 +96,17 @@ local function IsPowerBarEnabled(frame, cachedSettings)
 end
 
 function Power:Ensure(frame)
-	if frame.frameType == "boss" or frame.powerBar then
+	local powerBar = frame.powerBar
+
+	if powerBar then
 		return
 	end
 
-	local powerBar = CreateFrame("StatusBar", nil, frame)
+	if frame.frameType == "boss" then
+		return
+	end
+
+	powerBar = CreateFrame("StatusBar", nil, frame)
 	powerBar:SetFrameLevel(20)
 	powerBar:SetOrientation("HORIZONTAL")
 	powerBar:SetMinMaxValues(0, 1)
@@ -120,19 +129,17 @@ function Power:Ensure(frame)
 end
 
 function Power:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local powerBar = frame.powerBar
+
+	if not powerBar then
 		return
 	end
 
-	UpdateSettingsCache(frame, settings)
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
-
-	local cachedSettings = settingsCache[settings]
-
-	local powerBar = frame.powerBar
 
 	powerBar:SetStatusBarTexture(addon.Styles.Textures:Fetch(cachedSettings.texture))
 	powerBar:SetHeight(cachedSettings.heightUI)
@@ -150,16 +157,13 @@ function Power:UpdateSettings(frame, settings)
 end
 
 function Power:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local powerBar = frame.powerBar
+
+	if not powerBar then
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(frame, settings)
-	end
-
-	local cachedSettings = settingsCache[settings]
-	local powerBar = frame.powerBar
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if not IsPowerBarEnabled(frame, cachedSettings) then
 		powerBar:Hide()

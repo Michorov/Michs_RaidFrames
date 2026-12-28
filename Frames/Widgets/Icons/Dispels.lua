@@ -7,14 +7,16 @@ addon.Frames.Widgets.Icons.Dispels = addon.Frames.Widgets.Icons.Dispels or {}
 
 local Dispels = addon.Frames.Widgets.Icons.Dispels
 
-local function BuildPreviewSettings(settings)
+local settingsCache = setmetatable({}, { __mode = "k" })
+
+local function UpdateSettingsCache(settings)
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local dispels = icons.dispels or {}
 	local border = (settings and settings.border) or {}
 	local gradientDirection = dispels.gradientDirection == 1 and 1 or 0
 
-	return {
+	settingsCache[settings] = {
 		enabled = dispels.enabled ~= false,
 		showOverlay = dispels.showOverlay ~= false,
 		showIcons = dispels.showIcons ~= false,
@@ -26,6 +28,8 @@ local function BuildPreviewSettings(settings)
 		texture = dispels.texture == "Flat" and "Flat" or "Gradient",
 		gradientDirection = gradientDirection,
 	}
+
+	return settingsCache[settings]
 end
 
 local function CreatePreviewIcon(container)
@@ -160,9 +164,7 @@ local function ApplyPreviewBorder(frame, border, color)
 	border:Show()
 end
 
-local function ShowPreview(frame, previewSettings)
-	local container = frame.dispelsContainer
-
+local function ShowPreview(frame, container, previewSettings)
 	if
 		not previewSettings.enabled or (frame.previewWidgetVisibility and frame.previewWidgetVisibility.dispels ~= true)
 	then
@@ -251,11 +253,13 @@ function Dispels:Ensure(frame)
 end
 
 function Dispels:UpdateSettings(frame, settings)
-	if frame.frameType ~= "preview" then
+	local container = frame.dispelsContainer
+
+	if not container then
 		return
 	end
 
-	ShowPreview(frame, BuildPreviewSettings(settings))
+	ShowPreview(frame, container, UpdateSettingsCache(settings))
 end
 
 function Dispels:Init()

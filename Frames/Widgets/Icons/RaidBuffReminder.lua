@@ -16,7 +16,7 @@ local function UpdateSettingsCache(settings)
 	local raidBuffReminder = icons.raidBuffReminder or {}
 
 	local borderColor = raidBuffReminder.borderColor or {}
-	settingsCache[settings] = {
+	local result = {
 		enabled = raidBuffReminder.enabled ~= false,
 		showInCombat = raidBuffReminder.showInCombat == true,
 		anchor = raidBuffReminder.anchor or "CENTER",
@@ -31,6 +31,9 @@ local function UpdateSettingsCache(settings)
 			a = borderColor.a or 1,
 		},
 	}
+
+	settingsCache[settings] = result
+	return result
 end
 
 function RaidBuffReminder:Ensure(frame)
@@ -38,28 +41,26 @@ function RaidBuffReminder:Ensure(frame)
 		return
 	end
 
-	if not frame.raidBuffReminderContainer then
-		frame.raidBuffReminderContainer = addon.Frames.Managers.IconManager:CreateContainer(frame, "raidBuffReminderContainer", 39)
-		frame.raidBuffReminderIcon = addon.Frames.Managers.IconManager:CreateIcon(frame.raidBuffReminderContainer, 1)
-	end
-	frame.raidBuffReminderIcon:Hide()
-end
-
-function RaidBuffReminder:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
-
-	if frame.frameType ~= "preview" then
+	if frame.raidBuffReminderContainer then
+		frame.raidBuffReminderIcon:Hide()
 		return
 	end
 
-	local cachedSettings = settingsCache[settings]
+	local container = addon.Frames.Managers.IconManager:CreateContainer(frame, "raidBuffReminderContainer", 39)
+	local icon = addon.Frames.Managers.IconManager:CreateIcon(container, 1)
+	frame.raidBuffReminderContainer = container
+	frame.raidBuffReminderIcon = icon
+	icon:Hide()
+end
 
+function RaidBuffReminder:UpdateSettings(frame, settings)
 	local icon = frame.raidBuffReminderIcon
+
 	if not icon then
-		frame.raidBuffReminderContainer = addon.Frames.Managers.IconManager:CreateContainer(frame, "raidBuffReminderContainer", 39)
-		frame.raidBuffReminderIcon = addon.Frames.Managers.IconManager:CreateIcon(frame.raidBuffReminderContainer, 1)
-		icon = frame.raidBuffReminderIcon
+		return
 	end
+
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	local offsetXPx = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
 	local offsetYPx = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
@@ -79,27 +80,26 @@ function RaidBuffReminder:UpdateSettings(frame, settings)
 end
 
 function RaidBuffReminder:UpdateState(frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local icon = frame.raidBuffReminderIcon
 
-	if frame.frameType ~= "preview" then
+	if not icon then
 		return
 	end
 
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
+
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.raidBuffReminder ~= true then
-		frame.raidBuffReminderIcon:Hide()
+		icon:Hide()
 		return
 	end
 
 	if not cachedSettings.enabled then
-		frame.raidBuffReminderIcon:Hide()
+		icon:Hide()
 		return
 	end
 
 	if not cachedSettings.showInCombat and InCombatLockdown() then
-		frame.raidBuffReminderIcon:Hide()
+		icon:Hide()
 		return
 	end
 
@@ -109,26 +109,25 @@ function RaidBuffReminder:UpdateState(frame, settings)
 	local classBuffSpellIds, blessingOfTheBronzeSpellIds = provider:GetRaidBuffReminderSpellIds(frame)
 
 	if not classBuffSpellIds and not blessingOfTheBronzeSpellIds then
-		frame.raidBuffReminderIcon:Hide()
+		icon:Hide()
 		return
 	end
 
 	if not isTestProvider and (not unit or not UnitExists(unit) or not UnitIsVisible(unit)) then
-		frame.raidBuffReminderIcon:Hide()
+		icon:Hide()
 		return
 	end
 
 	if not isTestProvider and (UnitIsDeadOrGhost(unit) or not UnitIsConnected(unit)) then
-		frame.raidBuffReminderIcon:Hide()
+		icon:Hide()
 		return
 	end
 
 	if not isTestProvider and not UnitIsPlayer(unit) then
-		frame.raidBuffReminderIcon:Hide()
+		icon:Hide()
 		return
 	end
 
-	local icon = frame.raidBuffReminderIcon
 	local auras = provider:GetUnitAuras(frame, "helpful")
 
 	if blessingOfTheBronzeSpellIds then

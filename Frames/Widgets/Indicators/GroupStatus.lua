@@ -6,6 +6,8 @@ addon.Frames.Widgets.Indicators = addon.Frames.Widgets.Indicators or {}
 addon.Frames.Widgets.Indicators.GroupStatus = addon.Frames.Widgets.Indicators.GroupStatus or {}
 
 local GroupStatus = addon.Frames.Widgets.Indicators.GroupStatus
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local eventsRegistered = nil
@@ -17,23 +19,24 @@ local EVENTS = {
 local LEADER_ICON = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
 local ASSISTANT_ICON = "Interface\\GroupFrame\\UI-Group-AssistantIcon"
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local indicators = widgets.indicators or {}
 	local groupStatus = indicators.groupStatus or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
 	local result = {
 		enabled = groupStatus.enabled == true,
 		showLeader = groupStatus.showLeader ~= false,
 		showAssistant = groupStatus.showAssistant ~= false,
 		anchor = groupStatus.anchor or "TOPLEFT",
-		sizePx = addon.Utilities:ToPixels(groupStatus.size or 16),
-		offsetXPx = addon.Utilities:ToPixels(groupStatus.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(groupStatus.offsetY or 0),
+		sizeUI = scaler:ToUI(groupStatus.size or 16),
+		offsetXUI = scaler:ToUI(groupStatus.offsetX or 0),
+		offsetYUI = scaler:ToUI(groupStatus.offsetY or 0),
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateEvents()
@@ -58,71 +61,67 @@ local function UpdateEvents()
 end
 
 function GroupStatus:Ensure(frame)
+	local container = frame.groupStatus
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.groupStatus then
-		local container = CreateFrame("Frame", nil, frame)
-		container:SetFrameLevel(33)
-		container.texture = container:CreateTexture(nil, "OVERLAY")
-		container.texture:SetAllPoints(container)
-		container:Hide()
-		frame.groupStatus = container
-	end
+	container = CreateFrame("Frame", nil, frame)
+	container:SetFrameLevel(33)
+	container.texture = container:CreateTexture(nil, "OVERLAY")
+	container.texture:SetAllPoints(container)
+	container:Hide()
+
+	frame.groupStatus = container
 end
 
 function GroupStatus:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.groupStatus
+
+	if not container then
 		return
 	end
 
-	local container = frame.groupStatus
-
-	UpdateSettingsCache(settings)
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
-
-	local cachedSettings = settingsCache[settings]
 
 	if not cachedSettings.enabled then
 		container:Hide()
 		return
 	end
 
-	local sizePx = frame.dataProvider:Scale(frame, cachedSettings.sizePx)
-	local offsetX = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local offsetY = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
-
 	container:ClearAllPoints()
 	container:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(offsetX),
-		addon.Utilities:ToUI(offsetY)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
-	container:SetSize(addon.Utilities:ToUI(sizePx), addon.Utilities:ToUI(sizePx))
+	container:SetSize(cachedSettings.sizeUI, cachedSettings.sizeUI)
 end
 
 function GroupStatus:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.groupStatus
+
+	if not container then
 		return
 	end
-
-	local container = frame.groupStatus
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.groupStatus ~= true then
 		container:Hide()
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.enabled then
 		container:Hide()
@@ -159,4 +158,8 @@ function GroupStatus:Init()
 		settingsReason = "groupStatusSettingsChanged",
 		stateReason = "groupStatusStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("groupStatusSettingsChanged")
+	end)
 end

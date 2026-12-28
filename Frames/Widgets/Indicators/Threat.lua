@@ -6,6 +6,8 @@ addon.Frames.Widgets.Indicators = addon.Frames.Widgets.Indicators or {}
 addon.Frames.Widgets.Indicators.Threat = addon.Frames.Widgets.Indicators.Threat or {}
 
 local Threat = addon.Frames.Widgets.Indicators.Threat
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local eventsRegistered = nil
@@ -14,17 +16,22 @@ local UNIT_EVENTS = {
 	"UNIT_THREAT_SITUATION_UPDATE",
 }
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local indicators = widgets.indicators or {}
 	local threat = indicators.threat or {}
 	local border = (settings and settings.border) or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
+	local borderSizeUI = scaler:ToUI(1)
 
-	settingsCache[settings] = {
+	local result = {
 		enabled = threat.enabled == true,
-		frameBorderSizePx = addon.Utilities:ToPixels(border.thicknessPx or 1),
+		borderSizeUI = borderSizeUI,
+		insetUI = (border.thicknessPx or 1) > 0 and borderSizeUI or 0,
 	}
+
+	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateEvents()
@@ -65,97 +72,93 @@ local function ApplyThreatColor(container, threatStatus)
 end
 
 function Threat:Ensure(frame)
+	local container = frame.threat
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.threat then
-		local container = CreateFrame("Frame", nil, frame)
-		container:SetAllPoints(frame)
-		container:SetFrameLevel(23)
+	container = CreateFrame("Frame", nil, frame)
+	container:SetAllPoints(frame)
+	container:SetFrameLevel(23)
 
-		container.top = container:CreateTexture(nil, "OVERLAY", nil, 0)
-		container.bottom = container:CreateTexture(nil, "OVERLAY", nil, 0)
-		container.left = container:CreateTexture(nil, "OVERLAY", nil, 0)
-		container.right = container:CreateTexture(nil, "OVERLAY", nil, 0)
+	container.top = container:CreateTexture(nil, "OVERLAY", nil, 0)
+	container.bottom = container:CreateTexture(nil, "OVERLAY", nil, 0)
+	container.left = container:CreateTexture(nil, "OVERLAY", nil, 0)
+	container.right = container:CreateTexture(nil, "OVERLAY", nil, 0)
 
-		for _, texture in ipairs({ container.top, container.bottom, container.left, container.right }) do
-			if texture.SetSnapToPixelGrid then
-				texture:SetSnapToPixelGrid(true)
-			end
-			if texture.SetTexelSnappingBias then
-				texture:SetTexelSnappingBias(0)
-			end
+	for _, texture in ipairs({ container.top, container.bottom, container.left, container.right }) do
+		if texture.SetSnapToPixelGrid then
+			texture:SetSnapToPixelGrid(true)
 		end
-
-		container:Hide()
-		frame.threat = container
+		if texture.SetTexelSnappingBias then
+			texture:SetTexelSnappingBias(0)
+		end
 	end
+
+	container:Hide()
+
+	frame.threat = container
 end
 
 function Threat:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.threat
+
+	if not container then
 		return
 	end
 
-	local container = frame.threat
-
-	UpdateSettingsCache(settings)
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
-
-	local cachedSettings = settingsCache[settings]
 
 	if not cachedSettings.enabled then
 		container:Hide()
 		return
 	end
 
-	local scaledBorderSizePx = math.max(1, frame.dataProvider:Scale(frame, addon.Utilities:ToPixels(1)))
-	local uiBorderSize = addon.Utilities:ToUI(scaledBorderSizePx)
-	local scaledFrameBorderSizePx = frame.dataProvider:Scale(frame, cachedSettings.frameBorderSizePx)
-	local insetPx = scaledFrameBorderSizePx > 0 and scaledFrameBorderSizePx or 0
-	local inset = addon.Utilities:ToUI(insetPx)
+	local inset = cachedSettings.insetUI
 
 	container.left:ClearAllPoints()
 	container.left:SetPoint("TOPLEFT", container, "TOPLEFT", inset, -inset)
 	container.left:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", inset, inset)
-	container.left:SetWidth(uiBorderSize)
+	container.left:SetWidth(cachedSettings.borderSizeUI)
 
 	container.right:ClearAllPoints()
 	container.right:SetPoint("TOPRIGHT", container, "TOPRIGHT", -inset, -inset)
 	container.right:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -inset, inset)
-	container.right:SetWidth(uiBorderSize)
+	container.right:SetWidth(cachedSettings.borderSizeUI)
 
 	container.top:ClearAllPoints()
 	container.top:SetPoint("TOPLEFT", container.left, "TOPRIGHT", 0, 0)
 	container.top:SetPoint("TOPRIGHT", container.right, "TOPLEFT", 0, 0)
-	container.top:SetHeight(uiBorderSize)
+	container.top:SetHeight(cachedSettings.borderSizeUI)
 
 	container.bottom:ClearAllPoints()
 	container.bottom:SetPoint("BOTTOMLEFT", container.left, "BOTTOMRIGHT", 0, 0)
 	container.bottom:SetPoint("BOTTOMRIGHT", container.right, "BOTTOMLEFT", 0, 0)
-	container.bottom:SetHeight(uiBorderSize)
+	container.bottom:SetHeight(cachedSettings.borderSizeUI)
 end
 
 function Threat:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.threat
+
+	if not container then
 		return
 	end
-
-	local container = frame.threat
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.threat ~= true then
 		container:Hide()
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.enabled then
 		container:Hide()

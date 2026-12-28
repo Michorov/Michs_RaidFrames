@@ -7,22 +7,20 @@ addon.Frames.Widgets.Bars.HealAbsorbs = addon.Frames.Widgets.Bars.HealAbsorbs or
 
 local HealAbsorbs = addon.Frames.Widgets.Bars.HealAbsorbs
 
-local settingsCache = setmetatable({}, { __mode = "k" })
-
 local HEAL_ABSORB_TEXTURES = {
 	Flat = "Interface\\Buttons\\WHITE8x8",
 	Striped = "Interface\\AddOns\\Michs_RaidFrames\\Media\\Textures\\Absorb",
 }
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local settingsCache = setmetatable({}, { __mode = "k" })
 
+local function UpdateSettingsCache(settings)
 	local widgets = (settings and settings.widgets) or {}
 	local bars = widgets.bars or {}
 	local healAbsorbs = bars.healAbsorbs or {}
 	local color = healAbsorbs.color or {}
 
-	local result = {
+	settingsCache[settings] = {
 		texture = HEAL_ABSORB_TEXTURES[healAbsorbs.texture] or HEAL_ABSORB_TEXTURES.Flat,
 		color = {
 			r = color.r or 1,
@@ -32,26 +30,34 @@ local function UpdateSettingsCache(settings)
 		},
 	}
 
-	settingsCache[settings] = result
+	return settingsCache[settings]
 end
 
 function HealAbsorbs:Ensure(frame)
-	if not frame.healAbsorbBar then
-		local bar = CreateFrame("StatusBar", nil, frame)
-		bar:SetFrameLevel(15)
-		bar:SetOrientation("HORIZONTAL")
-		bar:SetReverseFill(false)
-		bar:SetAllPoints(frame)
-		bar:Hide()
-		frame.healAbsorbBar = bar
+	local bar = frame.healAbsorbBar
+
+	if bar then
+		return
 	end
+
+	bar = CreateFrame("StatusBar", nil, frame)
+	bar:SetFrameLevel(15)
+	bar:SetOrientation("HORIZONTAL")
+	bar:SetReverseFill(false)
+	bar:SetAllPoints(frame)
+	bar:Hide()
+
+	frame.healAbsorbBar = bar
 end
 
 function HealAbsorbs:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
-
 	local bar = frame.healAbsorbBar
+
+	if not bar then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	local healthTex = frame.healthBar:GetStatusBarTexture()
 	if healthTex then
@@ -78,6 +84,10 @@ end
 
 function HealAbsorbs:UpdateState(frame)
 	local bar = frame.healAbsorbBar
+
+	if not bar then
+		return
+	end
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.healAbsorbs ~= true then
 		bar:Hide()

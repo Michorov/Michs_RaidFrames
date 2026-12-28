@@ -46,6 +46,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 function Buffs:Ensure(frame)
@@ -53,11 +54,8 @@ function Buffs:Ensure(frame)
 		return
 	end
 
-	if not frame.buffsContainer then
-		frame.buffsContainer = addon.Frames.Managers.IconManager:CreateContainer(frame, "buffsContainer", 42)
-	end
-
-	local container = frame.buffsContainer
+	local container = addon.Frames.Managers.IconManager:CreateContainer(frame, "buffsContainer", 42)
+	frame.buffsContainer = container
 
 	for i = 1, ENSURE_MAX_ICONS do
 		if not container.icons[i] then
@@ -66,10 +64,7 @@ function Buffs:Ensure(frame)
 	end
 end
 
-local function UpdateContainerSettings(frame, settings)
-	local container = frame.buffsContainer
-	local cachedSettings = settingsCache[settings]
-
+local function UpdateContainerSettings(frame, container, cachedSettings)
 	local iconSizePx = frame.dataProvider:Scale(frame, cachedSettings.iconSizePx)
 	local spacingPx = frame.dataProvider:Scale(frame, cachedSettings.spacingPx)
 	local containerOffsetXPx = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
@@ -92,10 +87,7 @@ local function UpdateContainerSettings(frame, settings)
 	container:SetSize(addon.Utilities:ToUI(widthPx), addon.Utilities:ToUI(heightPx))
 end
 
-local function UpdateIconSettings(frame, settings)
-	local container = frame.buffsContainer
-	local cachedSettings = settingsCache[settings]
-
+local function UpdateIconSettings(frame, container, cachedSettings)
 	local iconSizePx = frame.dataProvider:Scale(frame, cachedSettings.iconSizePx)
 	local spacingPx = frame.dataProvider:Scale(frame, cachedSettings.spacingPx)
 	local stepPx = iconSizePx + spacingPx
@@ -136,27 +128,26 @@ local function UpdateIconSettings(frame, settings)
 end
 
 function Buffs:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local container = frame.buffsContainer
 
-	if frame.frameType ~= "preview" then
+	if not container then
 		return
 	end
 
-	UpdateContainerSettings(frame, settings)
-	UpdateIconSettings(frame, settings)
+	local cachedSettings = UpdateSettingsCache(settings)
+
+	UpdateContainerSettings(frame, container, cachedSettings)
+	UpdateIconSettings(frame, container, cachedSettings)
 end
 
 function Buffs:UpdateState(frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local container = frame.buffsContainer
 
-	if frame.frameType ~= "preview" then
+	if not container then
 		return
 	end
 
-	local container = frame.buffsContainer
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.buffs ~= true then
 		addon.Frames.Managers.IconManager:HideIcons(container, cachedSettings.maxIcons)

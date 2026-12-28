@@ -6,6 +6,8 @@ addon.Frames.Widgets.Indicators = addon.Frames.Widgets.Indicators or {}
 addon.Frames.Widgets.Indicators.RoleIcon = addon.Frames.Widgets.Indicators.RoleIcon or {}
 
 local RoleIcon = addon.Frames.Widgets.Indicators.RoleIcon
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local eventsRegistered = nil
@@ -14,11 +16,11 @@ local EVENTS = {
 	"PLAYER_ROLES_ASSIGNED",
 }
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local indicators = widgets.indicators or {}
 	local roleIcon = indicators.roleIcon or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
 	local result = {
 		enabled = roleIcon.enabled == true,
@@ -26,12 +28,13 @@ local function UpdateSettingsCache(settings)
 		showHealer = roleIcon.showHealer ~= false,
 		showDps = roleIcon.showDps ~= false,
 		anchor = roleIcon.anchor or "TOPLEFT",
-		sizePx = addon.Utilities:ToPixels(roleIcon.size or 16),
-		offsetXPx = addon.Utilities:ToPixels(roleIcon.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(roleIcon.offsetY or 0),
+		sizeUI = scaler:ToUI(roleIcon.size or 16),
+		offsetXUI = scaler:ToUI(roleIcon.offsetX or 0),
+		offsetYUI = scaler:ToUI(roleIcon.offsetY or 0),
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateEvents()
@@ -86,71 +89,67 @@ local function IsRoleEnabled(cachedSettings, role)
 end
 
 function RoleIcon:Ensure(frame)
+	local container = frame.roleIcon
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.roleIcon then
-		local container = CreateFrame("Frame", nil, frame)
-		container:SetFrameLevel(32)
-		container.texture = container:CreateTexture(nil, "OVERLAY")
-		container.texture:SetAllPoints(container)
-		container:Hide()
-		frame.roleIcon = container
-	end
+	container = CreateFrame("Frame", nil, frame)
+	container:SetFrameLevel(32)
+	container.texture = container:CreateTexture(nil, "OVERLAY")
+	container.texture:SetAllPoints(container)
+	container:Hide()
+
+	frame.roleIcon = container
 end
 
 function RoleIcon:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.roleIcon
+
+	if not container then
 		return
 	end
 
-	local container = frame.roleIcon
-
-	UpdateSettingsCache(settings)
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
-
-	local cachedSettings = settingsCache[settings]
 
 	if not cachedSettings.enabled then
 		container:Hide()
 		return
 	end
 
-	local sizePx = frame.dataProvider:Scale(frame, cachedSettings.sizePx)
-	local offsetX = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local offsetY = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
-
 	container:ClearAllPoints()
 	container:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(offsetX),
-		addon.Utilities:ToUI(offsetY)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
-	container:SetSize(addon.Utilities:ToUI(sizePx), addon.Utilities:ToUI(sizePx))
+	container:SetSize(cachedSettings.sizeUI, cachedSettings.sizeUI)
 end
 
 function RoleIcon:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.roleIcon
+
+	if not container then
 		return
 	end
-
-	local container = frame.roleIcon
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.roleIcon ~= true then
 		container:Hide()
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.enabled then
 		container:Hide()
@@ -185,4 +184,8 @@ function RoleIcon:Init()
 		settingsReason = "roleIconSettingsChanged",
 		stateReason = "roleIconStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("roleIconSettingsChanged")
+	end)
 end

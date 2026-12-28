@@ -141,6 +141,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 function Debuffs:Ensure(frame)
@@ -148,11 +149,8 @@ function Debuffs:Ensure(frame)
 		return
 	end
 
-	if not frame.debuffsContainer then
-		frame.debuffsContainer = addon.Frames.Managers.IconManager:CreateContainer(frame, "debuffsContainer", 41)
-	end
-
-	local container = frame.debuffsContainer
+	local container = addon.Frames.Managers.IconManager:CreateContainer(frame, "debuffsContainer", 41)
+	frame.debuffsContainer = container
 
 	for i = 1, ENSURE_MAX_ICONS do
 		if not container.icons[i] then
@@ -161,10 +159,7 @@ function Debuffs:Ensure(frame)
 	end
 end
 
-local function UpdateContainerSettings(frame, settings)
-	local container = frame.debuffsContainer
-	local cachedSettings = settingsCache[settings]
-
+local function UpdateContainerSettings(frame, container, cachedSettings)
 	local iconSizePx = frame.dataProvider:Scale(frame, cachedSettings.iconSizePx)
 	local spacingPx = frame.dataProvider:Scale(frame, cachedSettings.spacingPx)
 	local containerOffsetXPx = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
@@ -189,10 +184,7 @@ local function UpdateContainerSettings(frame, settings)
 	container:SetSize(addon.Utilities:ToUI(widthPx), addon.Utilities:ToUI(heightPx))
 end
 
-local function UpdateIconSettings(frame, settings)
-	local container = frame.debuffsContainer
-	local cachedSettings = settingsCache[settings]
-
+local function UpdateIconSettings(frame, container, cachedSettings)
 	local iconSizePx = frame.dataProvider:Scale(frame, cachedSettings.iconSizePx)
 	local spacingPx = frame.dataProvider:Scale(frame, cachedSettings.spacingPx)
 	local stepPx = iconSizePx + spacingPx
@@ -240,27 +232,26 @@ local function UpdateIconSettings(frame, settings)
 end
 
 function Debuffs:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local container = frame.debuffsContainer
 
-	if frame.frameType ~= "preview" then
+	if not container then
 		return
 	end
 
-	UpdateContainerSettings(frame, settings)
-	UpdateIconSettings(frame, settings)
+	local cachedSettings = UpdateSettingsCache(settings)
+
+	UpdateContainerSettings(frame, container, cachedSettings)
+	UpdateIconSettings(frame, container, cachedSettings)
 end
 
 function Debuffs:UpdateState(frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local container = frame.debuffsContainer
 
-	if frame.frameType ~= "preview" then
+	if not container then
 		return
 	end
 
-	local container = frame.debuffsContainer
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.debuffs ~= true then
 		addon.Frames.Managers.IconManager:HideIcons(container, cachedSettings.maxIcons)

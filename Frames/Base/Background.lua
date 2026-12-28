@@ -9,12 +9,10 @@ local Background = addon.Frames.Base.Background
 local settingsCache = setmetatable({}, { __mode = "k" })
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
-
 	local background = (settings and settings.background) or {}
 	local color = background.color or {}
 
-	local result = {
+	settingsCache[settings] = {
 		color = {
 			r = color.r or 0.12,
 			g = color.g or 0.12,
@@ -23,25 +21,33 @@ local function UpdateSettingsCache(settings)
 		},
 	}
 
-	settingsCache[settings] = result
+	return settingsCache[settings]
 end
 
 function Background:Ensure(frame)
 	local background = frame.background
 
-	if not background then
-		background = frame:CreateTexture(nil, "BACKGROUND")
-		background:SetAllPoints()
-		frame.background = background
+	if background then
+		return
 	end
+
+	background = frame:CreateTexture(nil, "BACKGROUND")
+	background:SetAllPoints()
+
+	frame.background = background
 end
 
 function Background:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
+	local background = frame.background
+
+	if not background then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	local color = cachedSettings.color
-	frame.background:SetColorTexture(color.r, color.g, color.b, color.a)
+	background:SetColorTexture(color.r, color.g, color.b, color.a)
 end
 
 function Background:Init()

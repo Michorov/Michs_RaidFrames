@@ -9,7 +9,6 @@ local DispelsOverlay = addon.Frames.ManagedContainers.DispelsOverlay
 local settingsCache = setmetatable({}, { __mode = "k" })
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local dispels = icons.dispels or {}
@@ -17,7 +16,7 @@ local function UpdateSettingsCache(settings)
 	local border = (settings and settings.border) or {}
 	local gradientDirection = dispels.gradientDirection == 1 and 1 or 0
 
-	local result = {
+	settingsCache[settings] = {
 		showBorder = dispels.showBorder ~= false,
 		texture = dispels.texture == "Flat" and "Flat" or "Gradient",
 		gradientDirection = gradientDirection,
@@ -26,7 +25,7 @@ local function UpdateSettingsCache(settings)
 		frameBorderThicknessPx = addon.Utilities:ToPixels(border.thicknessPx or 1),
 	}
 
-	settingsCache[settings] = result
+	return settingsCache[settings]
 end
 
 local function UpdateBorder(button, cachedSettings)
@@ -179,9 +178,15 @@ function DispelsOverlay:Ensure(frame, settings, dispelTypes, filters)
 end
 
 function DispelsOverlay:UpdateSettings(frame, settings, dispelTypes, filters)
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
-	local container = frame.managedContainers.dispels.overlayContainer
+	local managedContainers = frame.managedContainers
+	local dispels = managedContainers and managedContainers.dispels
+	local container = dispels and dispels.overlayContainer
+
+	if not container then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(settings)
 	local wrapper = container.wrapper
 	local width = addon.Utilities:ToUI(addon.Utilities:ScaleEven(cachedSettings.frameWidthPx))
 	local height = addon.Utilities:ToUI(addon.Utilities:ScaleEven(cachedSettings.frameHeightPx))

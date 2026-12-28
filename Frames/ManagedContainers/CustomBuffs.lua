@@ -14,8 +14,6 @@ local function GetSlotKey(entryID)
 end
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
-
 	local classFileName = addon.Utilities:GetPlayerClassFileName()
 	local specID = addon.Utilities:GetPlayerSpecID()
 	local widgets = (settings and settings.widgets) or {}
@@ -79,6 +77,8 @@ local function UpdateSettingsCache(settings)
 		slotKeys = slotKeys,
 		slotSettings = slotSettings,
 	}
+
+	return settingsCache[settings]
 end
 
 local function ApplySlotIconSettings(button, cachedSettings)
@@ -151,9 +151,8 @@ local function EnsureSlot(frame, slotKey)
 	})
 end
 
-local function UpdateFilters(frame, settings)
+local function UpdateFilters(frame, cachedSettings)
 	local container = frame.managedContainers.customBuffs
-	local cachedSettings = settingsCache[settings]
 
 	for slotKey in pairs(container.auraSlots) do
 		local slotSettings = cachedSettings.slotSettings[slotKey]
@@ -168,8 +167,7 @@ function CustomBuffs:Ensure(frame, settings)
 		return
 	end
 
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	if frame.managedContainers.customBuffs then
 		return
@@ -187,26 +185,26 @@ function CustomBuffs:Ensure(frame, settings)
 end
 
 function CustomBuffs:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.customBuffs
 
-	if frame.frameType == "preview" then
+	if not container then
 		return
 	end
+
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	for slotKey, slotSettings in pairs(cachedSettings.slotSettings) do
 		UpdateSlotButtonSettings(frame, slotKey, slotSettings)
 	end
 
-	UpdateFilters(frame, settings)
+	UpdateFilters(frame, cachedSettings)
 end
 
 function CustomBuffs:UpdateState(frame, settings)
-	if frame.frameType == "preview" then
-		return
-	end
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.customBuffs
 
-	local container = frame.managedContainers.customBuffs
 	if not container then
 		return
 	end

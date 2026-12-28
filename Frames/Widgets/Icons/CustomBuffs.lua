@@ -49,11 +49,14 @@ local function UpdateSettingsCache(settings)
 		end
 	end
 
-	settingsCache[settings] = {
+	local result = {
 		specAuras = specAuras,
 		iconSettings = iconSettings,
 		entryIDsBySpellID = entryIDsBySpellID,
 	}
+
+	settingsCache[settings] = result
+	return result
 end
 
 function CustomBuffs:Ensure(frame)
@@ -86,14 +89,13 @@ function CustomBuffs:Ensure(frame)
 end
 
 function CustomBuffs:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local customBuffs = frame.customBuffs
 
-	if frame.frameType ~= "preview" then
+	if not customBuffs then
 		return
 	end
 
-	local cachedSettings = settingsCache[settings]
-	local customBuffs = frame.customBuffs
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	for spellId, iconSettings in pairs(cachedSettings.specAuras) do
 		local icon = customBuffs[spellId]
@@ -129,16 +131,13 @@ function CustomBuffs:UpdateSettings(frame, settings)
 end
 
 function CustomBuffs:UpdateState(frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local customBuffs = frame.customBuffs
 
-	if frame.frameType ~= "preview" then
+	if not customBuffs then
 		return
 	end
 
-	local customBuffs = frame.customBuffs
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.customBuffs ~= true then
 		for _, icon in pairs(customBuffs) do

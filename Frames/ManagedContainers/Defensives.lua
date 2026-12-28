@@ -32,11 +32,11 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
-local function UpdateContainerSettings(frame, settings)
+local function UpdateContainerSettings(frame, cachedSettings)
 	local container = frame.managedContainers.defensives
-	local cachedSettings = settingsCache[settings]
 
 	local containerOffsetXPx = addon.Utilities:Scale(cachedSettings.offsetXPx)
 	local containerOffsetYPx = addon.Utilities:Scale(cachedSettings.offsetYPx)
@@ -57,16 +57,14 @@ local function UpdateContainerSettings(frame, settings)
 	container:SetFlowLayoutMaximumLineSize(addon.Utilities:ToUI(rowWidthPx))
 end
 
-local function UpdateAuraGroupSettings(frame, settings)
+local function UpdateAuraGroupSettings(frame, cachedSettings)
 	local container = frame.managedContainers.defensives
-	local cachedSettings = settingsCache[settings]
 
 	container:SetAuraGroupMaxFrameCount("defensives", cachedSettings.maxIcons)
 end
 
-local function UpdateButtonsSettings(frame, settings)
+local function UpdateButtonsSettings(frame, cachedSettings)
 	local container = frame.managedContainers.defensives
-	local cachedSettings = settingsCache[settings]
 
 	for button in pairs(container.auraButtons or {}) do
 		AuraButtons:ApplyIconSettings(button, cachedSettings)
@@ -82,9 +80,7 @@ function Defensives:Ensure(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.managedContainers.defensives then
 		return
@@ -94,7 +90,7 @@ function Defensives:Ensure(frame, settings)
 	container:SetFrameLevel(50)
 
 	frame.managedContainers.defensives = container
-	UpdateContainerSettings(frame, settings)
+	UpdateContainerSettings(frame, cachedSettings)
 
 	container:AddAuraGroup("defensives", "HELPFUL|BIG_DEFENSIVE", {
 		maxFrameCount = 0,
@@ -107,24 +103,25 @@ function Defensives:Ensure(frame, settings)
 end
 
 function Defensives:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.defensives
 
-	if frame.frameType == "preview" then
+	if not container then
 		return
 	end
 
-	UpdateButtonsSettings(frame, settings)
-	UpdateContainerSettings(frame, settings)
-	UpdateAuraGroupSettings(frame, settings)
+	local cachedSettings = UpdateSettingsCache(settings)
+
+	UpdateButtonsSettings(frame, cachedSettings)
+	UpdateContainerSettings(frame, cachedSettings)
+	UpdateAuraGroupSettings(frame, cachedSettings)
 	self:UpdateState(frame, settings)
 end
 
 function Defensives:UpdateState(frame, settings)
-	if frame.frameType == "preview" then
-		return
-	end
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.defensives
 
-	local container = frame.managedContainers.defensives
 	if not container then
 		return
 	end

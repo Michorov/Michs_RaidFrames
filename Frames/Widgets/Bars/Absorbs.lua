@@ -7,22 +7,20 @@ addon.Frames.Widgets.Bars.Absorbs = addon.Frames.Widgets.Bars.Absorbs or {}
 
 local Absorbs = addon.Frames.Widgets.Bars.Absorbs
 
-local settingsCache = setmetatable({}, { __mode = "k" })
-
 local ABSORB_TEXTURES = {
 	Flat = "Interface\\Buttons\\WHITE8x8",
 	Striped = "Interface\\AddOns\\Michs_RaidFrames\\Media\\Textures\\Absorb",
 }
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local settingsCache = setmetatable({}, { __mode = "k" })
 
+local function UpdateSettingsCache(settings)
 	local widgets = (settings and settings.widgets) or {}
 	local bars = widgets.bars or {}
 	local absorbs = bars.absorbs or {}
 	local color = absorbs.color or {}
 
-	local result = {
+	settingsCache[settings] = {
 		texture = ABSORB_TEXTURES[absorbs.texture] or ABSORB_TEXTURES.Flat,
 		color = {
 			r = color.r or 0.2,
@@ -32,35 +30,42 @@ local function UpdateSettingsCache(settings)
 		},
 	}
 
-	settingsCache[settings] = result
+	return settingsCache[settings]
 end
 
 function Absorbs:Ensure(frame)
-	if not frame.absorbBar then
-		local bar = CreateFrame("StatusBar", nil, frame)
-		bar:SetFrameLevel(17)
-		bar:SetOrientation("HORIZONTAL")
-		bar:SetReverseFill(true)
-		bar:SetAllPoints(frame)
-		bar:Hide()
+	local bar = frame.absorbBar
 
-		local tex = bar:CreateTexture(nil, "ARTWORK")
-		tex:SetTexture("Interface\\Buttons\\WHITE8x8", "REPEAT", "REPEAT")
-		tex:SetHorizTile(true)
-		tex:SetVertTile(true)
-
-		bar:SetStatusBarTexture(tex)
-		bar:SetStatusBarColor(1, 1, 1, 1)
-
-		frame.absorbBar = bar
+	if bar then
+		return
 	end
+
+	bar = CreateFrame("StatusBar", nil, frame)
+	bar:SetFrameLevel(17)
+	bar:SetOrientation("HORIZONTAL")
+	bar:SetReverseFill(true)
+	bar:SetAllPoints(frame)
+	bar:Hide()
+
+	local tex = bar:CreateTexture(nil, "ARTWORK")
+	tex:SetTexture("Interface\\Buttons\\WHITE8x8", "REPEAT", "REPEAT")
+	tex:SetHorizTile(true)
+	tex:SetVertTile(true)
+
+	bar:SetStatusBarTexture(tex)
+	bar:SetStatusBarColor(1, 1, 1, 1)
+
+	frame.absorbBar = bar
 end
 
 function Absorbs:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
-
 	local bar = frame.absorbBar
+
+	if not bar then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	local tex = bar:GetStatusBarTexture()
 	if tex then
@@ -79,6 +84,10 @@ end
 
 function Absorbs:UpdateState(frame)
 	local bar = frame.absorbBar
+
+	if not bar then
+		return
+	end
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.absorbs ~= true then
 		bar:Hide()

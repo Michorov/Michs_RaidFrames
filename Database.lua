@@ -845,7 +845,7 @@ local DEFAULTS = {
 						anchor = "CENTER",
 						offsetX = 0,
 						offsetY = 0,
-						size = 36,
+						size = 24,
 					},
 					pendingSummon = {
 						enabled = true,
@@ -1227,7 +1227,7 @@ local DEFAULTS = {
 						anchor = "CENTER",
 						offsetX = 0,
 						offsetY = 0,
-						size = 36,
+						size = 24,
 					},
 					pendingSummon = {
 						enabled = true,

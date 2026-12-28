@@ -6,6 +6,8 @@ addon.Frames.Widgets.Indicators = addon.Frames.Widgets.Indicators or {}
 addon.Frames.Widgets.Indicators.ReadyCheck = addon.Frames.Widgets.Indicators.ReadyCheck or {}
 
 local ReadyCheck = addon.Frames.Widgets.Indicators.ReadyCheck
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local eventsRegistered = nil
@@ -23,25 +25,26 @@ local READY_CHECK_HOLD = 5
 
 local hideTimer = nil
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local indicators = widgets.indicators or {}
 	local readyCheck = indicators.readyCheck or {}
 	local textures = readyCheck.textures or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
 	local result = {
 		enabled = readyCheck.enabled ~= false,
-		sizePx = addon.Utilities:ToPixels(readyCheck.size or 36),
+		sizeUI = scaler:ToUI(readyCheck.size or 24),
 		anchor = readyCheck.anchor or "CENTER",
-		offsetXPx = addon.Utilities:ToPixels(readyCheck.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(readyCheck.offsetY or 0),
+		offsetXUI = scaler:ToUI(readyCheck.offsetX or 0),
+		offsetYUI = scaler:ToUI(readyCheck.offsetY or 0),
 		readyTexture = textures.ready or "Interface\\RaidFrame\\ReadyCheck-Ready",
 		notReadyTexture = textures.notReady or "Interface\\RaidFrame\\ReadyCheck-NotReady",
 		waitingTexture = textures.waiting or "Interface\\RaidFrame\\ReadyCheck-Waiting",
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateEvents()
@@ -74,74 +77,70 @@ local function UpdateEvents()
 end
 
 function ReadyCheck:Ensure(frame)
+	local container = frame.readyCheck
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.readyCheck then
-		local container = CreateFrame("Frame", nil, frame)
-		container:SetFrameLevel(75)
-		container.texture = container:CreateTexture(nil, "ARTWORK")
-		container.texture:SetAllPoints(container)
-		container.texture:SetTexture("Interface\\RaidFrame\\ReadyCheck-Waiting")
-		container.texture:SetTexCoord(0, 1, 0, 1)
-		container:Hide()
-		frame.readyCheck = container
-	end
+	container = CreateFrame("Frame", nil, frame)
+	container:SetFrameLevel(75)
+	container.texture = container:CreateTexture(nil, "ARTWORK")
+	container.texture:SetAllPoints(container)
+	container.texture:SetTexture("Interface\\RaidFrame\\ReadyCheck-Waiting")
+	container.texture:SetTexCoord(0, 1, 0, 1)
+	container:Hide()
+
+	frame.readyCheck = container
 end
 
 function ReadyCheck:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.readyCheck
+
+	if not container then
 		return
 	end
 
-	local container = frame.readyCheck
-
-	UpdateSettingsCache(settings)
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
-
-	local cachedSettings = settingsCache[settings]
 
 	if not cachedSettings.enabled then
 		container:Hide()
 		return
 	end
 
-	local sizePx = frame.dataProvider:Scale(frame, cachedSettings.sizePx)
-	local offsetX = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local offsetY = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
-
 	container:ClearAllPoints()
 	container:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(offsetX),
-		addon.Utilities:ToUI(offsetY)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
-	container:SetSize(addon.Utilities:ToUI(sizePx), addon.Utilities:ToUI(sizePx))
+	container:SetSize(cachedSettings.sizeUI, cachedSettings.sizeUI)
 	container:SetAlpha(1)
 end
 
 function ReadyCheck:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.readyCheck
+
+	if not container then
 		return
 	end
-
-	local container = frame.readyCheck
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.readyCheck ~= true then
 		container:Hide()
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.enabled then
 		container:Hide()
@@ -195,4 +194,8 @@ function ReadyCheck:Init()
 		settingsReason = "readyCheckSettingsChanged",
 		stateReason = "readyCheckStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("readyCheckSettingsChanged")
+	end)
 end

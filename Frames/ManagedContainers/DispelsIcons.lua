@@ -9,18 +9,17 @@ local DispelsIcons = addon.Frames.ManagedContainers.DispelsIcons
 local settingsCache = setmetatable({}, { __mode = "k" })
 
 local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local dispels = icons.dispels or {}
 
-	local result = {
+	settingsCache[settings] = {
 		anchor = dispels.anchor or "TOPRIGHT",
 		iconSizePx = addon.Utilities:ToPixels(dispels.iconSize or 14),
 		spacingPx = addon.Utilities:ToPixels(dispels.spacing or 0),
 	}
 
-	settingsCache[settings] = result
+	return settingsCache[settings]
 end
 
 local function InitializeButton(button, container, atlas)
@@ -71,10 +70,16 @@ function DispelsIcons:Ensure(frame, settings, dispelTypes, filters)
 end
 
 function DispelsIcons:UpdateSettings(frame, settings, dispelTypes, filters)
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
+	local managedContainers = frame.managedContainers
+	local dispels = managedContainers and managedContainers.dispels
+	local container = dispels and dispels.iconsContainer
 
-	local container = frame.managedContainers.dispels.iconsContainer
+	if not container then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(settings)
+
 	local anchor = cachedSettings.anchor
 	local iconSize = addon.Utilities:ToUI(addon.Utilities:Scale(cachedSettings.iconSizePx))
 	local spacing = addon.Utilities:ToUI(addon.Utilities:Scale(cachedSettings.spacingPx))

@@ -52,11 +52,11 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
-local function UpdateContainerSettings(frame, settings)
+local function UpdateContainerSettings(frame, cachedSettings)
 	local container = frame.managedContainers.buffs
-	local cachedSettings = settingsCache[settings]
 
 	local containerOffsetXPx = addon.Utilities:Scale(cachedSettings.offsetXPx)
 	local containerOffsetYPx = addon.Utilities:Scale(cachedSettings.offsetYPx)
@@ -95,9 +95,8 @@ local function UpdateContainerSettings(frame, settings)
 	end
 end
 
-local function UpdateAuraGroupSettings(frame, settings)
+local function UpdateAuraGroupSettings(frame, cachedSettings)
 	local container = frame.managedContainers.buffs
-	local cachedSettings = settingsCache[settings]
 
 	local spacing = addon.Utilities:ToUI(addon.Utilities:Scale(cachedSettings.spacingPx))
 	local maxFrameCount = cachedSettings.enabled and cachedSettings.maxIcons or 0
@@ -109,9 +108,8 @@ local function UpdateAuraGroupSettings(frame, settings)
 	})
 end
 
-local function UpdateButtonsSettings(frame, settings)
+local function UpdateButtonsSettings(frame, cachedSettings)
 	local container = frame.managedContainers.buffs
-	local cachedSettings = settingsCache[settings]
 
 	for button in pairs(container.auraButtons or {}) do
 		AuraButtons:ApplyIconSettings(button, cachedSettings)
@@ -127,10 +125,7 @@ function Buffs:Ensure(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.managedContainers.buffs then
 		return
@@ -140,7 +135,7 @@ function Buffs:Ensure(frame, settings)
 	container:SetFrameLevel(55)
 	frame.managedContainers.buffs = container
 
-	UpdateContainerSettings(frame, settings)
+	UpdateContainerSettings(frame, cachedSettings)
 
 	container:AddAuraGroup("buffs", "HELPFUL|PLAYER", {
 		maxFrameCount = 0,
@@ -156,26 +151,28 @@ function Buffs:Ensure(frame, settings)
 end
 
 function Buffs:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.buffs
 
-	if frame.frameType == "preview" then
+	if not container then
 		return
 	end
 
-	UpdateButtonsSettings(frame, settings)
-	UpdateContainerSettings(frame, settings)
-	UpdateAuraGroupSettings(frame, settings)
+	local cachedSettings = UpdateSettingsCache(settings)
+
+	UpdateButtonsSettings(frame, cachedSettings)
+	UpdateContainerSettings(frame, cachedSettings)
+	UpdateAuraGroupSettings(frame, cachedSettings)
 end
 
 function Buffs:UpdateFilters(frame, settings)
-	UpdateSettingsCache(settings)
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	if frame.frameType == "preview" then
 		return
 	end
 
 	local container = frame.managedContainers.buffs
-	local cachedSettings = settingsCache[settings]
 	local auraUnit = addon.Utilities:GetManagedAuraUnit(frame.unit)
 
 	if auraUnit == "vehicle" then
@@ -188,11 +185,9 @@ function Buffs:UpdateFilters(frame, settings)
 end
 
 function Buffs:UpdateState(frame, settings)
-	if frame.frameType == "preview" then
-		return
-	end
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.buffs
 
-	local container = frame.managedContainers.buffs
 	if not container then
 		return
 	end
@@ -221,11 +216,7 @@ function Buffs:SetUnit(frame, settings)
 	if auraUnit == "vehicle" then
 		container:SetAuraGroupCandidateFilters("buffs", {})
 	else
-		local cachedSettings = settingsCache[settings]
-		if not cachedSettings and settings then
-			UpdateSettingsCache(settings)
-			cachedSettings = settingsCache[settings]
-		end
+		local cachedSettings = settings and (settingsCache[settings] or UpdateSettingsCache(settings))
 
 		container:SetAuraGroupCandidateFilters("buffs", {
 			includeSpellIDs = cachedSettings and cachedSettings.includeSpellIDs or {},

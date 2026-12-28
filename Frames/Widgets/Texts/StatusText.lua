@@ -19,7 +19,7 @@ local function UpdateSettingsCache(frame, settings)
 	local color = statusText.color or {}
 	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
-	local result = {
+	settingsCache[settings] = {
 		anchor = statusText.anchor or "CENTER",
 		positionX = scaler:ToUI(position.x),
 		positionY = scaler:ToUI(position.y),
@@ -34,7 +34,7 @@ local function UpdateSettingsCache(frame, settings)
 		},
 	}
 
-	settingsCache[settings] = result
+	return settingsCache[settings]
 end
 
 function StatusText:Ensure(frame)
@@ -68,8 +68,7 @@ function StatusText:UpdateSettings(frame, settings)
 		return
 	end
 
-	UpdateSettingsCache(frame, settings)
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 	local text = container.text
 
 	text:ClearAllPoints()

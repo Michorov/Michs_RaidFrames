@@ -43,6 +43,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function InitializeOverlayButton(button)
@@ -58,10 +59,9 @@ local function InitializeOverlayButton(button)
 	button.overlayTexture = texture
 end
 
-local function UpdateOverlayButtonSettings(frame, settings)
+local function UpdateOverlayButtonSettings(frame, cachedSettings)
 	local container = frame.managedContainers.buffOverlay
 	local slotButton = container.slotButton
-	local cachedSettings = settingsCache[settings]
 	local healthTexture = frame.healthBar:GetStatusBarTexture()
 
 	slotButton:ClearAllPoints()
@@ -71,9 +71,8 @@ local function UpdateOverlayButtonSettings(frame, settings)
 	slotButton.overlayTexture:SetColorTexture(cachedSettings.color.r, cachedSettings.color.g, cachedSettings.color.b, 1)
 end
 
-local function UpdateFilters(frame, settings)
+local function UpdateFilters(frame, cachedSettings)
 	local container = frame.managedContainers.buffOverlay
-	local cachedSettings = settingsCache[settings]
 
 	container:SetAuraSlotCandidateFilters("BuffOverlay", {
 		includeSpellIDs = cachedSettings.includeSpellIDs,
@@ -85,10 +84,7 @@ function BuffOverlay:Ensure(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.managedContainers.buffOverlay then
 		return
@@ -109,26 +105,27 @@ function BuffOverlay:Ensure(frame, settings)
 	container.slotButton:SetFrameLevel(4)
 	container.slotButton.overlayFrame:SetFrameLevel(5)
 
-	UpdateOverlayButtonSettings(frame, settings)
+	UpdateOverlayButtonSettings(frame, cachedSettings)
 end
 
 function BuffOverlay:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.buffOverlay
 
-	if frame.frameType == "preview" then
+	if not container then
 		return
 	end
 
-	UpdateOverlayButtonSettings(frame, settings)
-	UpdateFilters(frame, settings)
+	local cachedSettings = UpdateSettingsCache(settings)
+
+	UpdateOverlayButtonSettings(frame, cachedSettings)
+	UpdateFilters(frame, cachedSettings)
 end
 
 function BuffOverlay:UpdateState(frame, settings)
-	if frame.frameType == "preview" then
-		return
-	end
+	local managedContainers = frame.managedContainers
+	local container = managedContainers and managedContainers.buffOverlay
 
-	local container = frame.managedContainers.buffOverlay
 	if not container then
 		return
 	end

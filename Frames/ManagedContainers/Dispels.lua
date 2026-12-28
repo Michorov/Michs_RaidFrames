@@ -44,6 +44,7 @@ local function UpdateSettingsCache(settings)
 	end
 
 	settingsCache[settings] = result
+	return result
 end
 
 function Dispels:Ensure(frame, settings)
@@ -51,37 +52,35 @@ function Dispels:Ensure(frame, settings)
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 	
 	addon.Frames.ManagedContainers.DispelsOverlay:Ensure(frame, settings, DISPEL_TYPES, cachedSettings.filters)
 	addon.Frames.ManagedContainers.DispelsIcons:Ensure(frame, settings, DISPEL_TYPES, cachedSettings.filters)
 end
 
 function Dispels:UpdateSettings(frame, settings)
-	if frame.frameType == "preview" or frame.frameType == "boss" then
+	local managedContainers = frame.managedContainers
+	local dispels = managedContainers and managedContainers.dispels
+
+	if not dispels or not dispels.overlayContainer or not dispels.iconsContainer then
 		return
 	end
 
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
-
+	local cachedSettings = UpdateSettingsCache(settings)
 	addon.Frames.ManagedContainers.DispelsOverlay:UpdateSettings(frame, settings, DISPEL_TYPES, cachedSettings.filters)
 	addon.Frames.ManagedContainers.DispelsIcons:UpdateSettings(frame, settings, DISPEL_TYPES, cachedSettings.filters)
 	self:SetUnit(frame, settings)
 end
 
 function Dispels:UpdateState(frame, settings)
-	if frame.frameType == "preview" or frame.frameType == "boss" then
+	local managedContainers = frame.managedContainers
+	local dispels = managedContainers and managedContainers.dispels
+
+	if not dispels or not dispels.overlayContainer or not dispels.iconsContainer then
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	local shouldEnable = cachedSettings.enabled and addon.Utilities:IsManagedAuraUnitVisible(frame.unit)
 

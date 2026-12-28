@@ -6,24 +6,30 @@ addon.Frames.Widgets.Indicators = addon.Frames.Widgets.Indicators or {}
 addon.Frames.Widgets.Indicators.Ping = addon.Frames.Widgets.Indicators.Ping or {}
 
 local Ping = addon.Frames.Widgets.Indicators.Ping
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local hookedIcons = setmetatable({}, { __mode = "k" })
 local sourcePings = {}
 local activePings = {}
 
-local function UpdateSettingsCache(settings)
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local indicators = widgets.indicators or {}
 	local ping = indicators.ping or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
-	settingsCache[settings] = {
+	local result = {
 		enabled = ping.enabled ~= false,
-		sizePx = addon.Utilities:ToPixels(ping.size or 30),
+		sizeUI = scaler:ToUI(ping.size or 30),
 		anchor = ping.anchor or "CENTER",
-		offsetXPx = addon.Utilities:ToPixels(ping.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(ping.offsetY or 0),
+		offsetXUI = scaler:ToUI(ping.offsetX or 0),
+		offsetYUI = scaler:ToUI(ping.offsetY or 0),
 	}
+
+	settingsCache[settings] = result
+	return result
 end
 
 local function ClearPing(icon)
@@ -99,11 +105,17 @@ local function InitializeHooks()
 end
 
 function Ping:Ensure(frame)
-	if frame.frameType == "boss" or frame.ping then
+	local container = frame.ping
+
+	if container then
 		return
 	end
 
-	local container = CreateFrame("Frame", nil, frame)
+	if frame.frameType == "boss" then
+		return
+	end
+
+	container = CreateFrame("Frame", nil, frame)
 	container:SetFrameLevel(110)
 	container:EnableMouse(false)
 	container.background = container:CreateTexture(nil, "BACKGROUND")
@@ -121,27 +133,27 @@ function Ping:Ensure(frame)
 end
 
 function Ping:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.ping
+
+	if not container then
 		return
 	end
 
-	UpdateSettingsCache(settings)
-	local cachedSettings = settingsCache[settings]
-	local container = frame.ping
+	local cachedSettings = UpdateSettingsCache(frame, settings)
+
 	if not cachedSettings.enabled then
 		container:Hide()
 		return
 	end
 
-	local size = addon.Utilities:ToUI(frame.dataProvider:Scale(frame, cachedSettings.sizePx))
-	container:SetSize(size, size)
+	container:SetSize(cachedSettings.sizeUI, cachedSettings.sizeUI)
 	container:ClearAllPoints()
 	container:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)),
-		addon.Utilities:ToUI(frame.dataProvider:Scale(frame, cachedSettings.offsetYPx))
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
 
 	if frame.frameType == "preview" then
@@ -150,21 +162,24 @@ function Ping:UpdateSettings(frame, settings)
 end
 
 function Ping:UpdateState(frame, settings)
-	if frame.frameType == "boss" or frame.frameType == "preview" then
+	local container = frame.ping
+
+	if not container then
 		return
 	end
 
-	local container = frame.ping
+	if frame.frameType == "preview" then
+		return
+	end
+
 	if frame.dataProvider ~= addon.Frames.DataProvider.Live then
 		container:Hide()
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 	local ping = activePings[frame.unit]
-	if not settingsCache[settings].enabled or not ping then
+	if not cachedSettings.enabled or not ping then
 		container:Hide()
 		return
 	end
@@ -195,4 +210,8 @@ function Ping:Init()
 		settingsReason = "pingSettingsChanged",
 		stateReason = "pingStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("pingSettingsChanged")
+	end)
 end

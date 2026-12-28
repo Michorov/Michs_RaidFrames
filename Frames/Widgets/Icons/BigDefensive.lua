@@ -31,6 +31,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 function BigDefensive:Ensure(frame)
@@ -38,12 +39,8 @@ function BigDefensive:Ensure(frame)
 		return
 	end
 
-	if not frame.bigDefensiveContainer then
-		frame.bigDefensiveContainer =
-			addon.Frames.Managers.IconManager:CreateContainer(frame, "bigDefensiveContainer", 44)
-	end
-
-	local container = frame.bigDefensiveContainer
+	local container = addon.Frames.Managers.IconManager:CreateContainer(frame, "bigDefensiveContainer", 44)
+	frame.bigDefensiveContainer = container
 
 	for i = 1, ENSURE_MAX_ICONS do
 		if not container.icons[i] then
@@ -53,15 +50,13 @@ function BigDefensive:Ensure(frame)
 end
 
 function BigDefensive:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local container = frame.bigDefensiveContainer
 
-	if frame.frameType ~= "preview" then
+	if not container then
 		return
 	end
 
-	local container = frame.bigDefensiveContainer
-
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = UpdateSettingsCache(settings)
 
 	local offsetXPx = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
 	local offsetYPx = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
@@ -103,16 +98,13 @@ function BigDefensive:UpdateSettings(frame, settings)
 end
 
 function BigDefensive:UpdateState(frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local container = frame.bigDefensiveContainer
 
-	if frame.frameType ~= "preview" then
+	if not container then
 		return
 	end
 
-	local container = frame.bigDefensiveContainer
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.bigDefensive ~= true then
 		addon.Frames.Managers.IconManager:HideIcons(container, cachedSettings.maxIcons)

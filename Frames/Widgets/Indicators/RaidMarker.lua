@@ -6,6 +6,8 @@ addon.Frames.Widgets.Indicators = addon.Frames.Widgets.Indicators or {}
 addon.Frames.Widgets.Indicators.RaidMarker = addon.Frames.Widgets.Indicators.RaidMarker or {}
 
 local RaidMarker = addon.Frames.Widgets.Indicators.RaidMarker
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local eventsRegistered = nil
@@ -14,21 +16,22 @@ local EVENTS = {
 	"RAID_TARGET_UPDATE",
 }
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local indicators = widgets.indicators or {}
 	local raidMarker = indicators.raidMarker or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
 
 	local result = {
 		enabled = raidMarker.enabled == true,
 		anchor = raidMarker.anchor or "TOP",
-		sizePx = addon.Utilities:ToPixels(raidMarker.size or 18),
-		offsetXPx = addon.Utilities:ToPixels(raidMarker.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(raidMarker.offsetY or 0),
+		sizeUI = scaler:ToUI(raidMarker.size or 18),
+		offsetXUI = scaler:ToUI(raidMarker.offsetX or 0),
+		offsetYUI = scaler:ToUI(raidMarker.offsetY or 0),
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateEvents()
@@ -53,60 +56,64 @@ local function UpdateEvents()
 end
 
 function RaidMarker:Ensure(frame)
-	if not frame.raidMarker then
-		local container = CreateFrame("Frame", nil, frame)
-		container:SetFrameLevel(35)
-		container.texture = container:CreateTexture(nil, "OVERLAY")
-		container.texture:SetAllPoints(container)
-		container.texture:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
-		container:Hide()
-		frame.raidMarker = container
+	local container = frame.raidMarker
+
+	if container then
+		return
 	end
+
+	container = CreateFrame("Frame", nil, frame)
+	container:SetFrameLevel(35)
+	container.texture = container:CreateTexture(nil, "OVERLAY")
+	container.texture:SetAllPoints(container)
+	container.texture:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
+	container:Hide()
+
+	frame.raidMarker = container
 end
 
 function RaidMarker:UpdateSettings(frame, settings)
 	local container = frame.raidMarker
 
-	UpdateSettingsCache(settings)
+	if not container then
+		return
+	end
+
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
-
-	local cachedSettings = settingsCache[settings]
 
 	if not cachedSettings.enabled then
 		container:Hide()
 		return
 	end
 
-	local sizePx = frame.dataProvider:Scale(frame, cachedSettings.sizePx)
-	local offsetX = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local offsetY = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
-
 	container:ClearAllPoints()
 	container:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(offsetX),
-		addon.Utilities:ToUI(offsetY)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
-	container:SetSize(addon.Utilities:ToUI(sizePx), addon.Utilities:ToUI(sizePx))
+	container:SetSize(cachedSettings.sizeUI, cachedSettings.sizeUI)
 end
 
 function RaidMarker:UpdateState(frame, settings)
 	local container = frame.raidMarker
+
+	if not container then
+		return
+	end
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.raidMarker ~= true then
 		container:Hide()
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.enabled then
 		container:Hide()
@@ -135,4 +142,8 @@ function RaidMarker:Init()
 		settingsReason = "raidMarkerSettingsChanged",
 		stateReason = "raidMarkerStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("raidMarkerSettingsChanged")
+	end)
 end

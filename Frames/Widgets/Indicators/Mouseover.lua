@@ -6,113 +6,118 @@ addon.Frames.Widgets.Indicators = addon.Frames.Widgets.Indicators or {}
 addon.Frames.Widgets.Indicators.Mouseover = addon.Frames.Widgets.Indicators.Mouseover or {}
 
 local Mouseover = addon.Frames.Widgets.Indicators.Mouseover
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local indicators = widgets.indicators or {}
 	local mouseover = indicators.mouseover or {}
 	local border = (settings and settings.border) or {}
 	local color = mouseover.color or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
+	local borderSizeUI = scaler:ToUI(1)
 
-	settingsCache[settings] = {
+	local result = {
 		enabled = mouseover.enabled == true,
 		color = { r = color.r or 227 / 255, g = color.g or 220 / 255, b = color.b or 195 / 255, a = color.a or 1 },
-		frameBorderSizePx = addon.Utilities:ToPixels(border.thicknessPx or 1),
+		borderSizeUI = borderSizeUI,
+		insetUI = (border.thicknessPx or 1) > 0 and borderSizeUI or 0,
 	}
+
+	settingsCache[settings] = result
+	return result
 end
 
 function Mouseover:Ensure(frame)
+	local container = frame.mouseover
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.mouseover then
-		local container = CreateFrame("Frame", nil, frame)
-		container:SetAllPoints(frame)
-		container:SetFrameLevel(24)
-		container:EnableMouse(false)
+	container = CreateFrame("Frame", nil, frame)
+	container:SetAllPoints(frame)
+	container:SetFrameLevel(24)
+	container:EnableMouse(false)
 
-		container.top = container:CreateTexture(nil, "OVERLAY", nil, 0)
-		container.bottom = container:CreateTexture(nil, "OVERLAY", nil, 0)
-		container.left = container:CreateTexture(nil, "OVERLAY", nil, 0)
-		container.right = container:CreateTexture(nil, "OVERLAY", nil, 0)
+	container.top = container:CreateTexture(nil, "OVERLAY", nil, 0)
+	container.bottom = container:CreateTexture(nil, "OVERLAY", nil, 0)
+	container.left = container:CreateTexture(nil, "OVERLAY", nil, 0)
+	container.right = container:CreateTexture(nil, "OVERLAY", nil, 0)
 
-		for _, texture in ipairs({ container.top, container.bottom, container.left, container.right }) do
-			if texture.SetSnapToPixelGrid then
-				texture:SetSnapToPixelGrid(true)
-			end
-			if texture.SetTexelSnappingBias then
-				texture:SetTexelSnappingBias(0)
-			end
+	for _, texture in ipairs({ container.top, container.bottom, container.left, container.right }) do
+		if texture.SetSnapToPixelGrid then
+			texture:SetSnapToPixelGrid(true)
+		end
+		if texture.SetTexelSnappingBias then
+			texture:SetTexelSnappingBias(0)
+		end
+	end
+
+	container:Hide()
+	frame.mouseover = container
+
+	if frame.frameType ~= "preview" then
+		local function RequestUpdate()
+			addon.UpdateScheduler:Notify("mouseoverStateChanged", frame.unit)
 		end
 
-		container:Hide()
-		frame.mouseover = container
-
-		if frame.frameType ~= "preview" then
-			local function RequestUpdate()
-				addon.UpdateScheduler:Notify("mouseoverStateChanged", frame.unit)
+		frame:HookScript("OnEnter", RequestUpdate)
+		frame:HookScript("OnLeave", RequestUpdate)
+		frame:HookScript("OnShow", RequestUpdate)
+		frame:HookScript("OnHide", function()
+			container:Hide()
+		end)
+		container:SetScript("OnUpdate", function()
+			if not frame:IsMouseOver() then
+				RequestUpdate()
 			end
-
-			frame:HookScript("OnEnter", RequestUpdate)
-			frame:HookScript("OnLeave", RequestUpdate)
-			frame:HookScript("OnShow", RequestUpdate)
-			frame:HookScript("OnHide", function()
-				container:Hide()
-			end)
-			container:SetScript("OnUpdate", function()
-				if not frame:IsMouseOver() then
-					RequestUpdate()
-				end
-			end)
-		end
+		end)
 	end
 end
 
 function Mouseover:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.mouseover
+
+	if not container then
 		return
 	end
 
-	local container = frame.mouseover
-
-	UpdateSettingsCache(settings)
-
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.enabled then
 		container:Hide()
 		return
 	end
 
-	local scaledBorderSizePx = math.max(1, frame.dataProvider:Scale(frame, addon.Utilities:ToPixels(1)))
-	local uiBorderSize = addon.Utilities:ToUI(scaledBorderSizePx)
-	local scaledFrameBorderSizePx = frame.dataProvider:Scale(frame, cachedSettings.frameBorderSizePx)
-	local insetPx = scaledFrameBorderSizePx > 0 and scaledFrameBorderSizePx or 0
-	local inset = addon.Utilities:ToUI(insetPx)
+	local inset = cachedSettings.insetUI
 
 	container.left:ClearAllPoints()
 	container.left:SetPoint("TOPLEFT", container, "TOPLEFT", inset, -inset)
 	container.left:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", inset, inset)
-	container.left:SetWidth(uiBorderSize)
+	container.left:SetWidth(cachedSettings.borderSizeUI)
 
 	container.right:ClearAllPoints()
 	container.right:SetPoint("TOPRIGHT", container, "TOPRIGHT", -inset, -inset)
 	container.right:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -inset, inset)
-	container.right:SetWidth(uiBorderSize)
+	container.right:SetWidth(cachedSettings.borderSizeUI)
 
 	container.top:ClearAllPoints()
 	container.top:SetPoint("TOPLEFT", container.left, "TOPRIGHT", 0, 0)
 	container.top:SetPoint("TOPRIGHT", container.right, "TOPLEFT", 0, 0)
-	container.top:SetHeight(uiBorderSize)
+	container.top:SetHeight(cachedSettings.borderSizeUI)
 
 	container.bottom:ClearAllPoints()
 	container.bottom:SetPoint("BOTTOMLEFT", container.left, "BOTTOMRIGHT", 0, 0)
 	container.bottom:SetPoint("BOTTOMRIGHT", container.right, "BOTTOMLEFT", 0, 0)
-	container.bottom:SetHeight(uiBorderSize)
+	container.bottom:SetHeight(cachedSettings.borderSizeUI)
 
 	local color = cachedSettings.color
 	for _, texture in ipairs({ container.top, container.bottom, container.left, container.right }) do
@@ -123,21 +128,18 @@ function Mouseover:UpdateSettings(frame, settings)
 end
 
 function Mouseover:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.mouseover
+
+	if not container then
 		return
 	end
-
-	local container = frame.mouseover
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.mouseover ~= true then
 		container:Hide()
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.enabled then
 		container:Hide()

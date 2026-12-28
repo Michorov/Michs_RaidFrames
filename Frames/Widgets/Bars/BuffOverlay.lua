@@ -26,44 +26,47 @@ local function UpdateSettingsCache(settings)
 
 	table.sort(result.overlayKeys)
 	settingsCache[settings] = result
+	return result
 end
 
 function BuffOverlay:Ensure(frame)
+	local overlay = frame.buffOverlays and frame.buffOverlays.overlay1
+
+	if overlay then
+		return
+	end
+
 	if frame.frameType ~= "preview" then
 		return
 	end
 
 	frame.buffOverlays = frame.buffOverlays or {}
 
-	local overlay = frame.buffOverlays.overlay1
+	overlay = CreateFrame("Frame", nil, frame)
+	overlay:SetFrameLevel(5)
+	overlay:Hide()
 
-	if not overlay then
-		overlay = CreateFrame("Frame", nil, frame)
-		overlay:SetFrameLevel(5)
-		overlay:Hide()
+	overlay.texture = overlay:CreateTexture(nil, "ARTWORK")
+	overlay.texture:SetAllPoints(overlay)
+	overlay.texture:SetColorTexture(1, 1, 1, 1)
 
-		overlay.texture = overlay:CreateTexture(nil, "ARTWORK")
-		overlay.texture:SetAllPoints(overlay)
-		overlay.texture:SetColorTexture(1, 1, 1, 1)
-
-		frame.buffOverlays.overlay1 = overlay
-	end
+	frame.buffOverlays.overlay1 = overlay
 end
 
 function BuffOverlay:UpdateSettings(frame, settings)
-	UpdateSettingsCache(settings)
+	local overlays = frame.buffOverlays
 
-	if frame.frameType ~= "preview" then
+	if not overlays then
 		return
 	end
 
-	local healthTexture = frame.healthBar:GetStatusBarTexture()
+	local cachedSettings = UpdateSettingsCache(settings)
 
-	local cachedSettings = settingsCache[settings]
+	local healthTexture = frame.healthBar:GetStatusBarTexture()
 
 	for index = 1, #cachedSettings.overlayKeys do
 		local overlayKey = cachedSettings.overlayKeys[index]
-		local overlay = frame.buffOverlays[overlayKey]
+		local overlay = overlays[overlayKey]
 
 		if overlay then
 			overlay:ClearAllPoints()
@@ -74,17 +77,16 @@ function BuffOverlay:UpdateSettings(frame, settings)
 end
 
 function BuffOverlay:UpdateState(frame, settings)
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local overlays = frame.buffOverlays
 
-	if frame.frameType ~= "preview" then
+	if not overlays then
 		return
 	end
 
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
+
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.buffOverlay ~= true then
-		for _, overlay in pairs(frame.buffOverlays) do
+		for _, overlay in pairs(overlays) do
 			overlay:Hide()
 		end
 		return
@@ -92,7 +94,7 @@ function BuffOverlay:UpdateState(frame, settings)
 
 	local provider = frame.dataProvider
 	if not provider then
-		for _, overlay in pairs(frame.buffOverlays) do
+		for _, overlay in pairs(overlays) do
 			overlay:Hide()
 		end
 		return
@@ -101,7 +103,7 @@ function BuffOverlay:UpdateState(frame, settings)
 	local isTestProvider = provider == addon.Frames.DataProvider.Test
 	local unit = frame.unit
 	if not isTestProvider and (not unit or not UnitExists(unit)) then
-		for _, overlay in pairs(frame.buffOverlays) do
+		for _, overlay in pairs(overlays) do
 			overlay:Hide()
 		end
 		return
@@ -116,7 +118,7 @@ function BuffOverlay:UpdateState(frame, settings)
 
 	for index = 1, #cachedSettings.overlayKeys do
 		local overlayKey = cachedSettings.overlayKeys[index]
-		local overlay = frame.buffOverlays[overlayKey]
+		local overlay = overlays[overlayKey]
 		local overlaySettings = cachedSettings[overlayKey]
 
 		if not overlay or not overlaySettings or not specID then

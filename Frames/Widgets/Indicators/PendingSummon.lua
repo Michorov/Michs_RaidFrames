@@ -6,6 +6,8 @@ addon.Frames.Widgets.Indicators = addon.Frames.Widgets.Indicators or {}
 addon.Frames.Widgets.Indicators.PendingSummon = addon.Frames.Widgets.Indicators.PendingSummon or {}
 
 local PendingSummon = addon.Frames.Widgets.Indicators.PendingSummon
+local liveScaler = addon.PixelPerfectLiveScaler
+local previewScaler = addon.PixelPerfectPreviewScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 local eventsRegistered = nil
@@ -14,20 +16,24 @@ local UNIT_EVENTS = {
 	"INCOMING_SUMMON_CHANGED",
 }
 
-local function UpdateSettingsCache(settings)
-	settingsCache[settings] = nil
+local function UpdateSettingsCache(frame, settings)
 	local widgets = (settings and settings.widgets) or {}
 	local indicators = widgets.indicators or {}
 	local pendingSummon = indicators.pendingSummon or {}
+	local scaler = frame.frameType == "preview" and previewScaler or liveScaler
+	local size = pendingSummon.size or 36
+	local statusSizeUI = scaler:ToUI(math.max(1, size * 0.45))
 
 	local result = {
 		enabled = pendingSummon.enabled ~= false,
-		sizePx = addon.Utilities:ToPixels(pendingSummon.size or 36),
+		sizeUI = scaler:ToUI(size),
+		statusSizeUI = statusSizeUI,
+		statusInsetUI = statusSizeUI * 0.15,
 		alpha = pendingSummon.alpha or 1,
 		anchor = pendingSummon.anchor or "CENTER",
 		relativeAnchor = pendingSummon.relativeAnchor or "CENTER",
-		offsetXPx = addon.Utilities:ToPixels(pendingSummon.offsetX or 0),
-		offsetYPx = addon.Utilities:ToPixels(pendingSummon.offsetY or 0),
+		offsetXUI = scaler:ToUI(pendingSummon.offsetX or 0),
+		offsetYUI = scaler:ToUI(pendingSummon.offsetY or 0),
 		texture = pendingSummon.texture or "Interface\\RaidFrame\\Raid-Icon-SummonPending",
 		pendingTexture = pendingSummon.pendingTexture or "Interface\\RaidFrame\\ReadyCheck-Waiting",
 		acceptedTexture = pendingSummon.acceptedTexture or "Interface\\RaidFrame\\ReadyCheck-Ready",
@@ -35,6 +41,7 @@ local function UpdateSettingsCache(settings)
 	}
 
 	settingsCache[settings] = result
+	return result
 end
 
 local function UpdateEvents()
@@ -59,63 +66,61 @@ local function UpdateEvents()
 end
 
 function PendingSummon:Ensure(frame)
+	local container = frame.pendingSummon
+
+	if container then
+		return
+	end
+
 	if frame.frameType == "boss" then
 		return
 	end
 
-	if not frame.pendingSummon then
-		local container = CreateFrame("Frame", nil, frame)
-		container:SetFrameLevel(70)
+	container = CreateFrame("Frame", nil, frame)
+	container:SetFrameLevel(70)
 
-		container.icon = container:CreateTexture(nil, "ARTWORK")
-		container.icon:SetAllPoints(container)
-		container.icon:SetTexture("Interface\\RaidFrame\\Raid-Icon-SummonPending")
-		container.icon:SetTexCoord(0, 1, 0, 1)
+	container.icon = container:CreateTexture(nil, "ARTWORK")
+	container.icon:SetAllPoints(container)
+	container.icon:SetTexture("Interface\\RaidFrame\\Raid-Icon-SummonPending")
+	container.icon:SetTexCoord(0, 1, 0, 1)
 
-		container.statusIcon = container:CreateTexture(nil, "OVERLAY")
-		container.statusIcon:SetTexture("Interface\\RaidFrame\\ReadyCheck-Waiting")
-		container.statusIcon:SetTexCoord(0, 1, 0, 1)
-		container.statusIcon:Hide()
+	container.statusIcon = container:CreateTexture(nil, "OVERLAY")
+	container.statusIcon:SetTexture("Interface\\RaidFrame\\ReadyCheck-Waiting")
+	container.statusIcon:SetTexCoord(0, 1, 0, 1)
+	container.statusIcon:Hide()
 
-		container:Hide()
-		frame.pendingSummon = container
-	end
+	container:Hide()
+
+	frame.pendingSummon = container
 end
 
 function PendingSummon:UpdateSettings(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.pendingSummon
+
+	if not container then
 		return
 	end
 
-	local container = frame.pendingSummon
-
-	UpdateSettingsCache(settings)
+	local cachedSettings = UpdateSettingsCache(frame, settings)
 
 	if frame.dataProvider == addon.Frames.DataProvider.Live then
 		UpdateEvents()
 	end
-
-	local cachedSettings = settingsCache[settings]
 
 	if not cachedSettings.enabled then
 		container:Hide()
 		return
 	end
 
-	local sizePx = frame.dataProvider:Scale(frame, cachedSettings.sizePx)
-	local offsetX = frame.dataProvider:Scale(frame, cachedSettings.offsetXPx)
-	local offsetY = frame.dataProvider:Scale(frame, cachedSettings.offsetYPx)
-	local statusSizePx = math.max(1, math.floor(sizePx * 0.45))
-
 	container:ClearAllPoints()
 	container:SetPoint(
 		cachedSettings.anchor,
 		frame,
 		cachedSettings.anchor,
-		addon.Utilities:ToUI(offsetX),
-		addon.Utilities:ToUI(offsetY)
+		cachedSettings.offsetXUI,
+		cachedSettings.offsetYUI
 	)
-	container:SetSize(addon.Utilities:ToUI(sizePx), addon.Utilities:ToUI(sizePx))
+	container:SetSize(cachedSettings.sizeUI, cachedSettings.sizeUI)
 	container:SetAlpha(cachedSettings.alpha)
 	container.icon:SetTexture(cachedSettings.texture)
 
@@ -124,28 +129,25 @@ function PendingSummon:UpdateSettings(frame, settings)
 		"BOTTOMRIGHT",
 		container,
 		"BOTTOMRIGHT",
-		-addon.Utilities:ToUI(statusSizePx * 0.15),
-		addon.Utilities:ToUI(statusSizePx * 0.15)
+		-cachedSettings.statusInsetUI,
+		cachedSettings.statusInsetUI
 	)
-	container.statusIcon:SetSize(addon.Utilities:ToUI(statusSizePx), addon.Utilities:ToUI(statusSizePx))
+	container.statusIcon:SetSize(cachedSettings.statusSizeUI, cachedSettings.statusSizeUI)
 end
 
 function PendingSummon:UpdateState(frame, settings)
-	if frame.frameType == "boss" then
+	local container = frame.pendingSummon
+
+	if not container then
 		return
 	end
-
-	local container = frame.pendingSummon
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.pendingSummon ~= true then
 		container:Hide()
 		return
 	end
 
-	if not settingsCache[settings] then
-		UpdateSettingsCache(settings)
-	end
-	local cachedSettings = settingsCache[settings]
+	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(frame, settings)
 
 	if not cachedSettings.enabled then
 		container:Hide()
@@ -187,4 +189,8 @@ function PendingSummon:Init()
 		settingsReason = "pendingSummonSettingsChanged",
 		stateReason = "pendingSummonStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("pendingSummonSettingsChanged")
+	end)
 end
