@@ -1,0 +1,15 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<Script file="Managers/IconManager.lua"/>
+
+	<Include file="ManagedContainers/ManagedContainers.xml"/>
+	<Include file="Widgets/Widgets.xml"/>
+
+	<Script file="DataProvider.lua"/>
+	<Script file="RangeChecker.lua"/>
+	<Script file="ClickCasting.lua"/>
+	<Script file="Layout.lua"/>
+	<Script file="Factory.lua"/>
+
+	<Include file="UnitFrameTemplate.xml"/>
+	<Include file="Base/Base.xml"/>
+</Ui>

@@ -1,0 +1,29 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<Script file="Texts/Name.lua"/>
+	<Script file="Texts/Health.lua"/>
+	<Script file="Texts/Power.lua"/>
+	<Script file="Texts/StatusText.lua"/>
+	<Script file="Texts/Away.lua"/>
+	<Script file="Texts/HealAbsorbs.lua"/>
+
+	<Script file="Indicators/ReadyCheck.lua"/>
+	<Script file="Indicators/PendingSummon.lua"/>
+	<Script file="Indicators/Ping.lua"/>
+	<Script file="Indicators/RaidMarker.lua"/>
+	<Script file="Indicators/RoleIcon.lua"/>
+	<Script file="Indicators/GroupStatus.lua"/>
+	<Script file="Indicators/Threat.lua"/>
+	<Script file="Indicators/Mouseover.lua"/>
+	<Script file="Indicators/HealPrediction.lua"/>
+
+	<Script file="Icons/Buffs.lua"/>
+	<Script file="Icons/CustomBuffs.lua"/>
+	<Script file="Icons/Debuffs.lua"/>
+	<Script file="Icons/BigDefensive.lua"/>
+	<Script file="Icons/Dispels.lua"/>
+	<Script file="Icons/RaidBuffReminder.lua"/>
+
+	<Script file="Bars/Absorbs.lua"/>
+	<Script file="Bars/HealAbsorbs.lua"/>
+	<Script file="Bars/BuffOverlay.lua"/>
+</Ui>

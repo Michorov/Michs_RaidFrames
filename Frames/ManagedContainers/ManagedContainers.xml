@@ -1,0 +1,12 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<Script file="AuraButtons.lua"/>
+	<Script file="Buffs.lua"/>
+	<Script file="CustomBuffs.lua"/>
+	<Script file="Debuffs.lua"/>
+	<Script file="DispelsOverlay.lua"/>
+	<Script file="DispelsIcons.lua"/>
+	<Script file="Dispels.lua"/>
+	<Script file="Defensives.lua"/>
+	<Script file="BuffOverlay.lua"/>
+	<Script file="RaidBuffReminder.lua"/>
+</Ui>

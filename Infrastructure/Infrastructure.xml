@@ -1,0 +1,6 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<Script file="UpdateScheduler.lua"/>
+	<Script file="Updater.lua"/>
+	<Script file="EventHandler.lua"/>
+	<Script file="FrameRegistry.lua"/>
+</Ui>
