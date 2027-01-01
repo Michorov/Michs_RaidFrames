@@ -10,13 +10,11 @@ FrameRegistry.needsLayoutUpdateAfterCombat = false
 
 local partyHeader = {
 	settingsType = "party",
-	isSecureHeader = true,
 	container = nil,
 }
 
 local raidHeaders = {
 	settingsType = "raid",
-	isSecureHeader = true,
 	containers = {},
 }
 
@@ -394,18 +392,14 @@ end
 
 function FrameRegistry:GetSettingsForFrame(frame)
 	local profile = addon.Database:GetProfile()
-	local parent = frame:GetParent()
-	local settingsType = frame.settingsType or (parent and parent.settingsType)
 
-	if settingsType == "party" then
+	if frame.settingsType == "party" then
 		return profile.party or {}
 	end
 
-	if settingsType == "raid" then
+	if frame.settingsType == "raid" then
 		return self:ResolveRaidSettings(profile)
 	end
-
-	return nil
 end
 
 function FrameRegistry:UpdateClickCasting()

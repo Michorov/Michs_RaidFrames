@@ -13,28 +13,11 @@ local UnitInRange = UnitInRange
 local IsInGroup = IsInGroup
 local IsInRaid = IsInRaid
 
-local function GetOutOfRangeAlpha()
-	local profile = addon.Database:GetProfile()
-	local core = profile and profile.core
-	local alpha = core and core.outOfRangeAlpha
-
-	if type(alpha) ~= "number" then
-		return 0.5
-	end
-
-	if alpha < 0 then
-		return 0
-	end
-
-	if alpha > 1 then
-		return 1
-	end
-
-	return alpha
-end
-
 function RangeChecker:UpdateSettings()
-	cachedOutOfRangeAlpha = GetOutOfRangeAlpha()
+	local profile = addon.Database:GetProfile()
+	local alpha = profile and profile.core and profile.core.outOfRangeAlpha
+
+	cachedOutOfRangeAlpha = type(alpha) == "number" and math.min(math.max(alpha, 0), 1) or 0.5
 end
 
 function RangeChecker:UpdateState(frame)

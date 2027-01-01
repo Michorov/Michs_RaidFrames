@@ -270,18 +270,6 @@ function DataProvider.Live:GetHealth(frame)
 	return UnitHealth(frame.unit), UnitHealthMax(frame.unit)
 end
 
-function DataProvider.Live:Scale(frame, value)
-	return addon.Utilities:Scale(value)
-end
-
-function DataProvider.Live:ScaleFont(frame, value)
-	return addon.Utilities:ScaleFont(value)
-end
-
-function DataProvider.Live:ScaleEven(frame, value)
-	return addon.Utilities:ScaleEven(value)
-end
-
 function DataProvider.Test:GetHealth(frame)
 	local healthSamples = {
 		{ current = 100000, max = 100000 },
@@ -312,30 +300,6 @@ function DataProvider.Test:GetFormattedHealth(frame, format)
 
 	local formatter = testHealthFormatters[format] or testHealthFormatters.abbreviated
 	return formatter(current, max)
-end
-
-function DataProvider.Test:Scale(frame, value)
-	if frame and frame.frameType == "preview" then
-		return value or 0
-	end
-
-	return addon.Utilities:Scale(value)
-end
-
-function DataProvider.Test:ScaleFont(frame, value)
-	if frame and frame.frameType == "preview" then
-		return value or 0
-	end
-
-	return addon.Utilities:ScaleFont(value)
-end
-
-function DataProvider.Test:ScaleEven(frame, value)
-	if frame and frame.frameType == "preview" then
-		return value or 0
-	end
-
-	return addon.Utilities:ScaleEven(value)
 end
 
 function DataProvider.Live:GetName(frame)

@@ -112,7 +112,6 @@ function Frames:CreateRaidHeader(raidSettings, groupIndex)
 	local header = CreateFrame("Frame", "MRF_RaidHeader" .. groupIndex, UIParent, "SecureGroupHeaderTemplate")
 	header.frameType = "raid"
 	header.settingsType = "raid"
-	header.GroupIndex = groupIndex
 
 	header.groupText = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	header.groupText:SetText("Group " .. groupIndex)
@@ -193,7 +192,6 @@ function Frames:CreateBossUnitGroup(name, settingsType)
 		local unit = "boss" .. i
 		local frame = CreateFrame("Button", name .. "UnitButton" .. i, container, "MRF_UnitFrameTemplate")
 
-		frame.bossUnitIndex = i
 		frame:SetAttribute("unit", unit)
 
 		RegisterStateDriver(frame, "visibility", ("[@%s,exists,help] show; hide"):format(unit))
