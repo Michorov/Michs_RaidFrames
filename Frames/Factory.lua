@@ -15,16 +15,13 @@ local function SaveTestGroupPosition(group)
 		return
 	end
 
-	local positionXPx = addon.Utilities:Unscale(addon.Utilities:ToPixels(centerX - parentCenterX))
-	local positionYPx = addon.Utilities:Unscale(addon.Utilities:ToPixels(centerY - parentCenterY))
-
 	local profile = addon.Database:GetProfile()
 	profile[groupType] = profile[groupType] or {}
 
 	local positionKey = group.testPositionKey or "position"
 	profile[groupType][positionKey] = profile[groupType][positionKey] or {}
-	profile[groupType][positionKey].x = addon.Utilities:RoundToNearestInt(addon.Utilities:ToUI(positionXPx))
-	profile[groupType][positionKey].y = addon.Utilities:RoundToNearestInt(addon.Utilities:ToUI(positionYPx))
+	profile[groupType][positionKey].x = addon.Utilities:RoundToNearestInt(centerX - parentCenterX)
+	profile[groupType][positionKey].y = addon.Utilities:RoundToNearestInt(centerY - parentCenterY)
 
 	if addon.Options and addon.Options.RefreshState then
 		addon.Options:RefreshState()
@@ -152,8 +149,8 @@ function Frames:CreatePartyHeader(partySettings)
 	local frameWidth = addon.Utilities:ToUI(addon.Utilities:ScaleEven(addon.Utilities:ToPixels(size.width or 128)))
 	local frameHeight = addon.Utilities:ToUI(addon.Utilities:ScaleEven(addon.Utilities:ToPixels(size.height or 64)))
 	local spacingY = addon.Utilities:ToUI(spacingYPx)
-	local posX = addon.Utilities:ToUI(addon.Utilities:Scale(addon.Utilities:ToPixels(position.x or 0)))
-	local posY = addon.Utilities:ToUI(addon.Utilities:Scale(addon.Utilities:ToPixels(position.y or 0)))
+	local posX = addon.Utilities:ToUI(addon.Utilities:ToPixels(position.x or 0))
+	local posY = addon.Utilities:ToUI(addon.Utilities:ToPixels(position.y or 0))
 
 	local header = CreateFrame("Frame", "MRF_PartyHeader", UIParent, "SecureGroupHeaderTemplate")
 	header.frameType = "party"
