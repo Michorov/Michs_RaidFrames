@@ -143,11 +143,9 @@ end
 
 function MRF_OnUnitFrameLoad(frame)
 	local parent = frame:GetParent()
-	local parentFrameType = parent and parent.frameType
-	local parentSettingsType = parent and parent.settingsType
 
-	frame.frameType = frame.frameType or parentFrameType
-	frame.settingsType = frame.settingsType or parentSettingsType
+	frame.frameType = parent.frameType
+	frame.settingsType = parent.settingsType
 	frame.dataProvider = addon.Frames.DataProvider.Live
 
 	frame.widgets = {

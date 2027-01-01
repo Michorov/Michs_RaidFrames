@@ -196,8 +196,6 @@ function Frames:CreateBossUnitGroup(name, settingsType)
 		local unit = "boss" .. i
 		local frame = CreateFrame("Button", name .. "UnitButton" .. i, container, "MRF_UnitFrameTemplate")
 
-		frame.frameType = "boss"
-		frame.settingsType = settingsType
 		frame.bossUnitIndex = i
 		frame:SetAttribute("unit", unit)
 
