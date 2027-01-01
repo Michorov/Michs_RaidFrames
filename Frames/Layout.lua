@@ -2,6 +2,7 @@ local _, addon = ...
 
 addon.Frames = addon.Frames or {}
 local Frames = addon.Frames
+local liveScaler = addon.PixelPerfectLiveScaler
 
 local ARENA_RAID_MAX_UNITS = 3
 
@@ -10,26 +11,11 @@ function Frames:GetLayoutSpacing(settings)
 	local spacing = settings.spacing or {}
 	local border = settings.border or {}
 
-	local borderSizePx = 0
-	if border.thicknessPx > 0 then
-		borderSizePx = addon.Utilities.PixelPerfect:Scale(1)
-	end
+	local borderSizeUI = border.thicknessPx > 0 and liveScaler:ToUI(1) or 0
+	local spacingXUI = spacing.x < 1 and -borderSizeUI or liveScaler:ToUI(spacing.x)
+	local spacingYUI = spacing.y < 1 and -borderSizeUI or liveScaler:ToUI(spacing.y)
 
-	local spacingXPx
-	if spacing.x < 1 then
-		spacingXPx = -borderSizePx
-	else
-		spacingXPx = addon.Utilities.PixelPerfect:Scale(spacing.x)
-	end
-
-	local spacingYPx
-	if spacing.y < 1 then
-		spacingYPx = -borderSizePx
-	else
-		spacingYPx = addon.Utilities.PixelPerfect:Scale(spacing.y)
-	end
-
-	return spacingXPx, spacingYPx
+	return spacingXUI, spacingYUI
 end
 
 local function GetLayoutSettings(settings, defaultWidth, defaultHeight, defaultDirection)
@@ -37,7 +23,7 @@ local function GetLayoutSettings(settings, defaultWidth, defaultHeight, defaultD
 
 	local position = settings.position or {}
 	local size = settings.size or {}
-	local spacingXPx, spacingYPx = Frames:GetLayoutSpacing(settings)
+	local spacingXUI, spacingYUI = Frames:GetLayoutSpacing(settings)
 
 	local direction = settings.direction or defaultDirection
 	local isHorizontal = (direction == "HORIZONTAL")
@@ -51,8 +37,8 @@ local function GetLayoutSettings(settings, defaultWidth, defaultHeight, defaultD
 		positionY = addon.Utilities:ToPixels(position.y or 0),
 		frameWidthPx = addon.Utilities:ToPixels(size.width or defaultWidth),
 		frameHeightPx = addon.Utilities:ToPixels(size.height or defaultHeight),
-		spacingXPx = spacingXPx,
-		spacingYPx = spacingYPx,
+		spacingXUI = spacingXUI,
+		spacingYUI = spacingYUI,
 	}
 end
 
@@ -67,8 +53,8 @@ local function UpdateTestRaidLayout(group, settings)
 	local positionY = layout.positionY
 	local frameWidthPx = layout.frameWidthPx
 	local frameHeightPx = layout.frameHeightPx
-	local spacingXPx = layout.spacingXPx
-	local spacingYPx = layout.spacingYPx
+	local spacingXPx = addon.Utilities:ToPixels(layout.spacingXUI)
+	local spacingYPx = addon.Utilities:ToPixels(layout.spacingYUI)
 	local showGroupLabel = settings.showGroupLabel == true
 
 	local slotMap = {}
@@ -265,7 +251,7 @@ local function UpdateRaidHeaderLayoutArena(group, partySettings)
 
 	local frameWidth = addon.Utilities:ToUI(addon.Utilities:ScaleEven(layout.frameWidthPx))
 	local frameHeight = addon.Utilities:ToUI(addon.Utilities:ScaleEven(layout.frameHeightPx))
-	local spacingY = addon.Utilities:ToUI(layout.spacingYPx)
+	local spacingY = layout.spacingYUI
 	local posX = addon.Utilities:ToUI(layout.positionX)
 	local posY = addon.Utilities:ToUI(layout.positionY)
 
@@ -308,8 +294,8 @@ local function UpdateRaidHeaderLayout(group, settings)
 
 	local frameWidthPx = addon.Utilities:ScaleEven(layout.frameWidthPx)
 	local frameHeightPx = addon.Utilities:ScaleEven(layout.frameHeightPx)
-	local spacingXPx = layout.spacingXPx
-	local spacingYPx = layout.spacingYPx
+	local spacingXPx = addon.Utilities:ToPixels(layout.spacingXUI)
+	local spacingYPx = addon.Utilities:ToPixels(layout.spacingYUI)
 	local positionXPx = layout.positionX
 	local positionYPx = layout.positionY
 	local isVertical = not layout.isHorizontal
@@ -360,13 +346,13 @@ local function UpdateRaidHeaderLayout(group, settings)
 			header:SetAttribute("frameHeight", addon.Utilities:ToUI(frameHeightPx))
 			if isVertical then
 				header:SetAttribute("point", "LEFT")
-				header:SetAttribute("xOffset", addon.Utilities:ToUI(spacingXPx))
+				header:SetAttribute("xOffset", layout.spacingXUI)
 				header:SetAttribute("yOffset", 0)
 				header:SetAttribute("columnAnchorPoint", "TOPLEFT")
 			else
 				header:SetAttribute("point", "TOP")
 				header:SetAttribute("xOffset", 0)
-				header:SetAttribute("yOffset", -addon.Utilities:ToUI(spacingYPx))
+				header:SetAttribute("yOffset", -layout.spacingYUI)
 				header:SetAttribute("columnAnchorPoint", "TOPLEFT")
 			end
 
@@ -419,8 +405,8 @@ local function UpdateTestPartyLayout(group, settings)
 
 	local frameWidth = addon.Utilities:ScaleEven(layout.frameWidthPx)
 	local frameHeight = addon.Utilities:ScaleEven(layout.frameHeightPx)
-	local spacingX = layout.spacingXPx
-	local spacingY = layout.spacingYPx
+	local spacingX = addon.Utilities:ToPixels(layout.spacingXUI)
+	local spacingY = addon.Utilities:ToPixels(layout.spacingYUI)
 	local positionX = layout.positionX
 	local positionY = layout.positionY
 	local frameCount = #group.frames
@@ -474,8 +460,8 @@ local function UpdateBossUnitGroupLayout(group, settings)
 
 	local frameWidth = addon.Utilities:ScaleEven(layout.frameWidthPx)
 	local frameHeight = addon.Utilities:ScaleEven(layout.frameHeightPx)
-	local spacingX = layout.spacingXPx
-	local spacingY = layout.spacingYPx
+	local spacingX = addon.Utilities:ToPixels(layout.spacingXUI)
+	local spacingY = addon.Utilities:ToPixels(layout.spacingYUI)
 	local positionX = addon.Utilities:ToPixels(npcPosition.x or 0)
 	local positionY = addon.Utilities:ToPixels(npcPosition.y or 0)
 	local frameCount = #group.frames
@@ -527,22 +513,22 @@ local function UpdatePartyHeaderLayout(group, settings)
 
 	local frameWidthPx = addon.Utilities:ScaleEven(layout.frameWidthPx)
 	local frameHeightPx = addon.Utilities:ScaleEven(layout.frameHeightPx)
-	local spacingXPx = layout.spacingXPx
-	local spacingYPx = layout.spacingYPx
+	local spacingXPx = addon.Utilities:ToPixels(layout.spacingXUI)
+	local spacingYPx = addon.Utilities:ToPixels(layout.spacingYUI)
 	local positionXPx = layout.positionX
 	local positionYPx = layout.positionY
 	local isHorizontal = layout.isHorizontal
 
 	if isHorizontal then
 		header:SetAttribute("point", "LEFT")
-		header:SetAttribute("xOffset", addon.Utilities:ToUI(spacingXPx))
+		header:SetAttribute("xOffset", layout.spacingXUI)
 		header:SetAttribute("yOffset", 0)
-		header:SetAttribute("columnSpacing", addon.Utilities:ToUI(spacingXPx))
+		header:SetAttribute("columnSpacing", layout.spacingXUI)
 		header:SetAttribute("columnAnchorPoint", "LEFT")
 	else
 		header:SetAttribute("point", "TOP")
 		header:SetAttribute("xOffset", 0)
-		header:SetAttribute("yOffset", -addon.Utilities:ToUI(spacingYPx))
+		header:SetAttribute("yOffset", -layout.spacingYUI)
 	end
 
 	header:SetAttribute("frameWidth", addon.Utilities:ToUI(frameWidthPx))
