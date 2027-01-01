@@ -907,29 +907,17 @@ function FrameRegistry:EnableTestMode(groupType)
 		error("FrameRegistry:EnableTestMode requires 'party' or 'raid'", 2)
 	end
 
+	local settings = addon.Database:GetProfile()[groupType] or {}
+
 	if not group.container then
 		self:CreateTestGroup(groupType)
 	else
-		local settings
-		if groupType == "party" then
-			settings = addon.Database:GetProfile().party or {}
-		else
-			settings = addon.Database:GetProfile().raid or {}
-		end
-
 		addon.Frames:UpdateLayout(group, settings)
 	end
 
 	if not bossGroup.container then
 		self:CreateBossTestGroup(groupType)
 	else
-		local settings
-		if groupType == "party" then
-			settings = addon.Database:GetProfile().party or {}
-		else
-			settings = addon.Database:GetProfile().raid or {}
-		end
-
 		addon.Frames:UpdateLayout(bossGroup, settings)
 	end
 
