@@ -204,92 +204,63 @@ function MRF_OnUnitFrameLoad(frame)
 end
 
 function MRF_OnUnitChanged(frame, unit)
-	if frame.frameType == "boss" then
-		if frame.managedContainers then
-			local settings = addon.FrameRegistry:GetSettingsForFrame(frame)
+	local isBoss = frame.frameType == "boss"
 
-			if frame.managedContainers.debuffs then
-				addon.Frames.ManagedContainers.Debuffs:SetUnit(frame, settings)
-			end
+	if not isBoss then
+		addon.Frames.Widgets.Indicators.Ping:Clear(frame)
+		frame.RosterKey = nil
 
-			if frame.managedContainers.dispels then
-				addon.Frames.ManagedContainers.Dispels:SetUnit(frame, settings)
-			end
-
-			if frame.managedContainers.buffs then
-				addon.Frames.ManagedContainers.Buffs:SetUnit(frame, settings)
-			end
-
-			if frame.managedContainers.customBuffs then
-				addon.Frames.ManagedContainers.CustomBuffs:SetUnit(frame, settings)
-			end
-
-			if frame.managedContainers.defensives then
-				addon.Frames.ManagedContainers.Defensives:SetUnit(frame, settings)
-			end
-
-			if frame.managedContainers.buffOverlay then
-				addon.Frames.ManagedContainers.BuffOverlay:SetUnit(frame, settings)
+		for k, v in pairs(unitFrameMap) do
+			if v == frame then
+				unitFrameMap[k] = nil
 			end
 		end
 
-		return
-	end
-
-	addon.Frames.Widgets.Indicators.Ping:Clear(frame)
-	frame.RosterKey = nil
-
-	for k, v in pairs(unitFrameMap) do
-		if v == frame then
-			unitFrameMap[k] = nil
+		if unit then
+			unitFrameMap[unit] = frame
 		end
+
+		NotifyMiniCCFramesChanged()
 	end
 
-	if unit then
-		unitFrameMap[unit] = frame
-	end
+	local isSupportedUnit = not isBoss and IsSupportedUnit(unit)
+	local managedContainers = frame.managedContainers
 
-	NotifyMiniCCFramesChanged()
-
-	local isSupportedUnit = IsSupportedUnit(unit)
-
-	if frame.managedContainers then
+	if managedContainers then
 		local settings = addon.FrameRegistry:GetSettingsForFrame(frame)
 
-		if frame.managedContainers.debuffs then
+		if managedContainers.debuffs then
 			addon.Frames.ManagedContainers.Debuffs:SetUnit(frame, settings)
 		end
 
-		if frame.managedContainers.dispels then
+		if managedContainers.dispels then
 			addon.Frames.ManagedContainers.Dispels:SetUnit(frame, settings)
 		end
 
-		if frame.managedContainers.buffs then
+		if managedContainers.buffs then
 			addon.Frames.ManagedContainers.Buffs:SetUnit(frame, settings)
 		end
 
-		if frame.managedContainers.customBuffs then
+		if managedContainers.customBuffs then
 			addon.Frames.ManagedContainers.CustomBuffs:SetUnit(frame, settings)
 		end
 
-		if frame.managedContainers.defensives then
+		if managedContainers.defensives then
 			addon.Frames.ManagedContainers.Defensives:SetUnit(frame, settings)
 		end
 
-		if frame.managedContainers.buffOverlay then
+		if managedContainers.buffOverlay then
 			addon.Frames.ManagedContainers.BuffOverlay:SetUnit(frame, settings)
 		end
 
-		if frame.managedContainers.raidBuffReminder then
+		if not isBoss and managedContainers.raidBuffReminder then
 			addon.Frames.ManagedContainers.RaidBuffReminder:SetUnit(frame, settings)
 		end
 	end
 
-	if not isSupportedUnit then
-		return
+	if isSupportedUnit then
+		addon.UpdateScheduler:Notify("rosterChanged")
 	end
-
-	addon.UpdateScheduler:Notify("rosterChanged")
 end
 
 local function ApplyBlizzardFramesVisibility()
