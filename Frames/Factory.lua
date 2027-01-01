@@ -20,8 +20,8 @@ local function SaveTestGroupPosition(group)
 
 	local positionKey = group.testPositionKey or "position"
 	profile[groupType][positionKey] = profile[groupType][positionKey] or {}
-	profile[groupType][positionKey].x = addon.Utilities:RoundToNearestInt(centerX - parentCenterX)
-	profile[groupType][positionKey].y = addon.Utilities:RoundToNearestInt(centerY - parentCenterY)
+	profile[groupType][positionKey].x = addon.Utilities.Math:Round(centerX - parentCenterX)
+	profile[groupType][positionKey].y = addon.Utilities.Math:Round(centerY - parentCenterY)
 
 	if addon.Options and addon.Options.RefreshState then
 		addon.Options:RefreshState()
@@ -288,20 +288,6 @@ function Frames:CreateTestFrame(group, frameIndex)
 
 	local frameName = group.name .. "_Frame" .. frameIndex
 	local frame = CreateFrame("Button", frameName, group)
-
-	frame.frameType = "test"
-	frame.settingsType = group.settingsType
-	frame.unit = nil
-	frame.testName = "Test Frame"
-
-	frame.testIndex = frameIndex
-	frame.testClassIndex = math.random(1, 13)
-	frame.testHealthIndex = 1
-	frame.testPowerIndex = math.random(1, 8)
-	frame.testAbsorbIndex = math.random(1, 8)
-	frame.testHealAbsorbIndex = math.random(1, 8)
-
-	frame.dataProvider = addon.Frames.DataProvider.Test
 
 	frame.testBackground = frame:CreateTexture(nil, "BACKGROUND")
 	frame.testBackground:SetAllPoints(frame)

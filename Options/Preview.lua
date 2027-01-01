@@ -366,8 +366,8 @@ function Preview:UpdateFrameLayout(frame, settings)
 
 	local frameWidthPx, frameHeightPx = addon.Frames:UpdatePreviewFrameLayout(frame, settings)
 	local bodyWidthPx = addon.Utilities:ToPixels(panel.instance.PP:ToUI(layoutValues.bodyWidth))
-	local offsetXPx = addon.Utilities:RoundToNearestInt((bodyWidthPx - frameWidthPx) / 2)
-	local offsetYPx = addon.Utilities:RoundToNearestInt((bodyWidthPx - frameHeightPx) / 2)
+	local offsetXPx = addon.Utilities.Math:Round((bodyWidthPx - frameWidthPx) / 2)
+	local offsetYPx = addon.Utilities.Math:Round((bodyWidthPx - frameHeightPx) / 2)
 
 	frame:ClearAllPoints()
 	frame:SetPoint(

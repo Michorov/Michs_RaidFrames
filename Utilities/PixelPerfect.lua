@@ -41,9 +41,7 @@ function PixelPerfect:Scale(value)
 		globalScaledValue = math.min(-1, globalScaledValue)
 	end
 
-	local roundedValue = addon.Utilities.Math:RoundToNearestInt(globalScaledValue)
-
-	return roundedValue
+	return addon.Utilities.Math:Round(globalScaledValue)
 end
 
 function PixelPerfect:ToUI(pixelCount)

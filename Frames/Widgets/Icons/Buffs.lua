@@ -42,7 +42,6 @@ local function UpdateSettingsCache(settings)
 		stacksFontSizeUI = previewScaler:ToUI(buffs.stacksFontSize or 10),
 		showCooldown = buffs.showCooldown == true,
 		cooldownFontSizeUI = previewScaler:ToUI(buffs.cooldownFontSize or 10),
-		showExternals = buffs.showExternals == true,
 		borderSizeUI = borderSizeUI,
 		countOffsetUI = borderSizeUI > 0 and borderSizeUI - previewScaler:ToUI(2) or 0,
 		auraSettingsBySpellID = auraSettingsBySpellID,
@@ -167,15 +166,6 @@ function Buffs:UpdateState(frame, settings)
 
 	local maxIcons = cachedSettings.maxIcons
 	local shown = 0
-	local shownAuraInstanceIDs = {}
-
-	if cachedSettings.showExternals then
-		local bigDefensive = provider:GetUnitAuraInstanceIDs(frame, "helpfulBigDefensive")
-		for auraInstanceID in pairs(bigDefensive) do
-			shownAuraInstanceIDs[auraInstanceID] = true
-		end
-	end
-
 	local auras = provider:GetUnitAuras(frame, "helpfulPlayer")
 
 	for _, aura in pairs(auras) do
@@ -190,19 +180,12 @@ function Buffs:UpdateState(frame, settings)
 			customAuraSettings = nil
 		end
 
-		local auraInstanceID = aura.auraInstanceID
-
-		local alreadyShown = auraInstanceID and shownAuraInstanceIDs[auraInstanceID] == true
 		local shouldShowAura = customAuraSettings ~= nil and customAuraSettings.enabled == true
 
-		if shouldShowAura and not alreadyShown and aura.icon then
+		if shouldShowAura and aura.icon then
 			local icon = container.icons[shown + 1]
 			if icon and icon.texture then
 				shown = shown + 1
-
-				if auraInstanceID then
-					shownAuraInstanceIDs[auraInstanceID] = true
-				end
 
 				local stackText
 				if cachedSettings.showStacks then
@@ -217,44 +200,6 @@ function Buffs:UpdateState(frame, settings)
 					durationObject = provider:GetAuraDuration(frame, aura),
 					hasExpiration = hasExpiration,
 				})
-			end
-		end
-	end
-
-	if cachedSettings.showExternals and shown < maxIcons then
-		local externals = provider:GetUnitAuras(frame, "helpfulExternalDefensive")
-
-		for _, aura in pairs(externals) do
-			if shown >= maxIcons then
-				break
-			end
-
-			local auraInstanceID = aura.auraInstanceID
-			local alreadyShown = auraInstanceID and shownAuraInstanceIDs[auraInstanceID] == true
-
-			if not alreadyShown and aura.icon then
-				local icon = container.icons[shown + 1]
-				if icon and icon.texture then
-					shown = shown + 1
-
-					if auraInstanceID then
-						shownAuraInstanceIDs[auraInstanceID] = true
-					end
-
-					local stackText
-					if cachedSettings.showStacks then
-						stackText = provider:GetAuraApplicationDisplayCount(frame, aura, 2, 99)
-					end
-
-					local hasExpiration = provider:DoesAuraHaveExpirationTime(frame, aura)
-
-					addon.Frames.Managers.IconManager:ApplyIconState(icon, {
-						texture = aura.icon,
-						countText = stackText,
-						durationObject = provider:GetAuraDuration(frame, aura),
-						hasExpiration = hasExpiration,
-					})
-				end
 			end
 		end
 	end

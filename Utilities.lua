@@ -22,16 +22,6 @@ local ALLOWED_FONT_OUTLINE_VALUES = {
 	["THICKOUTLINE,MONOCHROME"] = true,
 }
 
-function Utilities:RoundToNearestInt(value)
-	value = value or 0
-
-	if value >= 0 then
-		return math.floor(value + 0.5)
-	end
-
-	return math.ceil(value - 0.5)
-end
-
 local function GetGlobalScale()
 	local db = addon.Database and addon.Database.db
 	local s = db and db.profile and db.profile.core and db.profile.core.uiScale
@@ -58,12 +48,12 @@ end
 
 function Utilities:ToPixels(value)
 	local step = GetPixelStep()
-	return self:RoundToNearestInt((value or 0) / step)
+	return self.Math:Round((value or 0) / step)
 end
 
 function Utilities:Scale(pixelCount)
 	local scaledPx = (pixelCount or 0) * GetGlobalScale()
-	return self:RoundToNearestInt(scaledPx)
+	return self.Math:Round(scaledPx)
 end
 
 function Utilities:ScaleEven(pixelCount)

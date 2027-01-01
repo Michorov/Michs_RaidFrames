@@ -882,7 +882,6 @@ function FrameRegistry:CreateBossTestGroup(groupType)
 
 	for frameIndex = 1, 5 do
 		local frame = addon.Frames:CreateTestFrame(group.container, frameIndex)
-		frame.testName = "NPC Frame"
 		frame.testText:SetText("NPC Frame")
 		group.frames[frameIndex] = frame
 	end

@@ -688,7 +688,6 @@ local DEFAULTS = {
 						showTooltips = false,
 
 						useCustomBuffFilter = false,
-						showExternals = false,
 						customAuraValues = {},
 
 						borderSizePx = 1,
@@ -1070,7 +1069,6 @@ local DEFAULTS = {
 						showTooltips = false,
 
 						useCustomBuffFilter = false,
-						showExternals = false,
 						customAuraValues = {},
 
 						borderSizePx = 1,

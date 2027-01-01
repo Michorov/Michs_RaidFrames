@@ -31,23 +31,6 @@ local DEBUFF_BLACKLIST = {
 	[447960] = true, -- Ride Along Inactive
 }
 
-local DISPEL_CURVE_DEFAULTS = {
-	None = { 0, DEBUFF_TYPE_NONE_COLOR },
-	Magic = { 1, DEBUFF_TYPE_MAGIC_COLOR },
-	Curse = { 2, DEBUFF_TYPE_CURSE_COLOR },
-	Disease = { 3, DEBUFF_TYPE_DISEASE_COLOR },
-	Poison = { 4, DEBUFF_TYPE_POISON_COLOR },
-	Enrage = { 9, DEBUFF_TYPE_BLEED_COLOR },
-	Bleed = { 11, DEBUFF_TYPE_BLEED_COLOR },
-}
-
-local dispelCurve = C_CurveUtil.CreateColorCurve()
-dispelCurve:SetType(Enum.LuaCurveType.Step)
-
-for _, data in pairs(DISPEL_CURVE_DEFAULTS) do
-	dispelCurve:AddPoint(data[1], data[2])
-end
-
 local function IsBlacklistedAura(aura)
 	if not aura then
 		return false
@@ -297,7 +280,7 @@ function Debuffs:UpdateState(frame, settings)
 				})
 
 				if cachedSettings.borderColorByDebuffType then
-					local color = provider:GetAuraDispelTypeColor(frame, aura, dispelCurve)
+					local color = provider:GetAuraDispelTypeColor(frame, aura)
 					UpdateDebuffTypeBorderColor(icon, color)
 				else
 					UpdateDebuffTypeBorderColor(icon)

@@ -152,14 +152,7 @@ local function BuildCustomHelpfulTestAuras()
 			dispelName = nil,
 			duration = 12,
 			expirationTime = GetTime() + 10,
-			sourceUnit = "player",
 			spellId = spellId,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = true,
-			isHelpful = true,
-			isHarmful = false,
-			points = {},
 		})
 	end
 
@@ -722,21 +715,6 @@ function DataProvider.Test:GetThreatStatus(frame)
 	return 3
 end
 
-function DataProvider.Live:GetAuraApplicationDisplayCount(frame, aura, minCount, maxCount)
-	local unit = frame and frame.unit
-	local auraInstanceID = aura and aura.auraInstanceID
-
-	if type(unit) ~= "string" or unit == "" or auraInstanceID == nil then
-		return nil
-	end
-
-	if not C_UnitAuras.GetAuraApplicationDisplayCount then
-		return nil
-	end
-
-	return C_UnitAuras.GetAuraApplicationDisplayCount(unit, auraInstanceID, minCount, maxCount)
-end
-
 function DataProvider.Test:GetAuraApplicationDisplayCount(frame, aura, minCount, maxCount)
 	local applications = aura and aura.applications
 	if type(applications) ~= "number" or applications <= 0 then
@@ -753,21 +731,6 @@ function DataProvider.Test:GetAuraApplicationDisplayCount(frame, aura, minCount,
 	return tostring(applications)
 end
 
-function DataProvider.Live:DoesAuraHaveExpirationTime(frame, aura)
-	local unit = frame and frame.unit
-	local auraInstanceID = aura and aura.auraInstanceID
-
-	if type(unit) ~= "string" or unit == "" or auraInstanceID == nil then
-		return false
-	end
-
-	if not C_UnitAuras.DoesAuraHaveExpirationTime then
-		return false
-	end
-
-	return C_UnitAuras.DoesAuraHaveExpirationTime(unit, auraInstanceID)
-end
-
 function DataProvider.Test:DoesAuraHaveExpirationTime(frame, aura)
 	if not aura then
 		return false
@@ -779,22 +742,7 @@ function DataProvider.Test:DoesAuraHaveExpirationTime(frame, aura)
 		and aura.expirationTime > 0
 end
 
-function DataProvider.Live:GetAuraDispelTypeColor(frame, aura, curve)
-	local unit = frame and frame.unit
-	local auraInstanceID = aura and aura.auraInstanceID
-
-	if type(unit) ~= "string" or unit == "" or auraInstanceID == nil then
-		return nil
-	end
-
-	if not C_UnitAuras.GetAuraDispelTypeColor then
-		return nil
-	end
-
-	return C_UnitAuras.GetAuraDispelTypeColor(unit, auraInstanceID, curve)
-end
-
-function DataProvider.Test:GetAuraDispelTypeColor(frame, aura, curve)
+function DataProvider.Test:GetAuraDispelTypeColor(frame, aura)
 	local dispelName = aura and aura.dispelName
 	if dispelName == "Magic" then
 		return DEBUFF_TYPE_MAGIC_COLOR
@@ -809,10 +757,6 @@ function DataProvider.Test:GetAuraDispelTypeColor(frame, aura, curve)
 	end
 
 	return DEBUFF_TYPE_NONE_COLOR
-end
-
-function DataProvider.Live:GetDispelPreviewAuras(frame)
-	return {}
 end
 
 function DataProvider.Test:GetDispelPreviewAuras(frame)
@@ -845,14 +789,7 @@ function DataProvider.Test:GetUnitAuras(frame, filter)
 				dispelName = nil,
 				duration = 12,
 				expirationTime = GetTime() + 10,
-				sourceUnit = "player",
 				spellId = 139,
-				canApplyAura = false,
-				isBossAura = false,
-				isFromPlayerOrPlayerPet = true,
-				isHelpful = true,
-				isHarmful = false,
-				points = {},
 			},
 			{
 				name = "Power Word: Shield",
@@ -861,14 +798,7 @@ function DataProvider.Test:GetUnitAuras(frame, filter)
 				dispelName = nil,
 				duration = 15,
 				expirationTime = GetTime() + 13,
-				sourceUnit = "player",
 				spellId = 17,
-				canApplyAura = false,
-				isBossAura = false,
-				isFromPlayerOrPlayerPet = true,
-				isHelpful = true,
-				isHarmful = false,
-				points = {},
 			},
 		}
 	end
@@ -881,14 +811,7 @@ function DataProvider.Test:GetUnitAuras(frame, filter)
 			dispelName = "Magic",
 			duration = 14,
 			expirationTime = GetTime() + 9,
-			sourceUnit = "target",
 			spellId = 589,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
 		},
 		{
 			name = "Serpent Sting",
@@ -897,14 +820,7 @@ function DataProvider.Test:GetUnitAuras(frame, filter)
 			dispelName = "Poison",
 			duration = 12,
 			expirationTime = GetTime() + 6,
-			sourceUnit = "target",
 			spellId = 271788,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
 		},
 		{
 			name = "Mortal Wound",
@@ -913,14 +829,7 @@ function DataProvider.Test:GetUnitAuras(frame, filter)
 			dispelName = nil,
 			duration = 12,
 			expirationTime = GetTime() + 6,
-			sourceUnit = "target",
 			spellId = 115804,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
 		},
 	}
 
@@ -932,128 +841,14 @@ function DataProvider.Test:GetUnitAuras(frame, filter)
 			dispelName = nil,
 			duration = 8,
 			expirationTime = GetTime() + 6,
-			sourceUnit = "party1",
 			spellId = 33206,
 			auraInstanceID = 2001,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = true,
-			isHarmful = false,
-			points = {},
-		},
-	}
-
-	local dispellableHarmfulAuras = {
-		{
-			name = "Unstable Affliction",
-			icon = 136228,
-			applications = 0,
-			dispelName = "Magic",
-			duration = 14,
-			expirationTime = GetTime() + 11,
-			sourceUnit = "target",
-			spellId = 30108,
-			auraInstanceID = 1001,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
-		},
-		{
-			name = "Unstable Affliction",
-			icon = 136228,
-			applications = 0,
-			dispelName = "Magic",
-			duration = 14,
-			expirationTime = GetTime() + 11,
-			sourceUnit = "target",
-			spellId = 30108,
-			auraInstanceID = 1001,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
-		},
-		{
-			name = "Hex",
-			icon = 237579,
-			applications = 0,
-			dispelName = "Curse",
-			duration = 30,
-			expirationTime = GetTime() + 18,
-			sourceUnit = "target",
-			spellId = 51514,
-			auraInstanceID = 1003,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
-		},
-		{
-			name = "Virulent Plague",
-			icon = 136181,
-			applications = 0,
-			dispelName = "Disease",
-			duration = 21,
-			expirationTime = GetTime() + 16,
-			sourceUnit = "target",
-			spellId = 191587,
-			auraInstanceID = 1005,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
-		},
-		{
-			name = "Serpent Sting",
-			icon = 132204,
-			applications = 0,
-			dispelName = "Poison",
-			duration = 12,
-			expirationTime = GetTime() + 7,
-			sourceUnit = "target",
-			spellId = 271788,
-			auraInstanceID = 1007,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
-		},
-		{
-			name = "Deadly Poison",
-			icon = 132290,
-			applications = 2,
-			dispelName = "Poison",
-			duration = 12,
-			expirationTime = GetTime() + 10,
-			sourceUnit = "target",
-			spellId = 2818,
-			auraInstanceID = 1008,
-			canApplyAura = false,
-			isBossAura = false,
-			isFromPlayerOrPlayerPet = false,
-			isHelpful = false,
-			isHarmful = true,
-			points = {},
 		},
 	}
 
 	local list
 	if filter == "helpfulBigDefensive" then
 		list = helpfulBigDefensiveAuras
-	elseif filter == "harmfulRaidPlayerDispellable" then
-		list = dispellableHarmfulAuras
 	elseif filter == "harmful" or filter == "HARMFUL" then
 		list = harmfulAuras
 	elseif filter == "helpful" or filter == "helpfulPlayer" or filter == "HELPFUL" then
@@ -1076,29 +871,6 @@ function DataProvider.Test:GetUnitAuras(frame, filter)
 		end
 	end
 	return map
-end
-
-function DataProvider.Test:GetUnitAuraInstanceIDs(frame, filterKey)
-	local auraInstanceIDs = {}
-	local auras = self:GetUnitAuras(frame, filterKey)
-
-	for _, aura in pairs(auras) do
-		local auraInstanceID = aura and aura.auraInstanceID
-		if auraInstanceID then
-			auraInstanceIDs[auraInstanceID] = true
-		end
-	end
-
-	return auraInstanceIDs
-end
-
-function DataProvider.Live:GetAuraDuration(frame, aura)
-	local unit = frame and frame.unit
-	local auraInstanceID = aura and aura.auraInstanceID
-	if not unit or not auraInstanceID or not C_UnitAuras.GetAuraDuration then
-		return nil
-	end
-	return C_UnitAuras.GetAuraDuration(unit, auraInstanceID)
 end
 
 function DataProvider.Test:GetAuraDuration(frame, aura)

@@ -5,7 +5,7 @@ addon.Utilities = addon.Utilities or {}
 local Math = {}
 addon.Utilities.Math = Math
 
-function Math:RoundToNearestInt(value)
+function Math:Round(value)
 	value = value or 0
 
 	if value >= 0 then
