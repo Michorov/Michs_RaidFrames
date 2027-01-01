@@ -43,7 +43,7 @@
 
                     self.unit = value
                     if MRF_OnUnitChanged then
-                        MRF_OnUnitChanged(self, value)
+                        MRF_OnUnitChanged(self)
                     end
                 end
             </OnAttributeChanged>

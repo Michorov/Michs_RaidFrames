@@ -203,7 +203,8 @@ function MRF_OnUnitFrameLoad(frame)
 	end
 end
 
-function MRF_OnUnitChanged(frame, unit)
+function MRF_OnUnitChanged(frame)
+	local unit = frame.unit
 	local isBoss = frame.frameType == "boss"
 
 	if not isBoss then
