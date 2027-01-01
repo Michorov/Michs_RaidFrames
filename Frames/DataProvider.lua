@@ -10,6 +10,26 @@ local DataProvider = Frames.DataProvider
 DataProvider.Live = {}
 DataProvider.Test = {}
 
+local UnitExists = UnitExists
+local UnitIsUnit = UnitIsUnit
+local UnitCanAttack = UnitCanAttack
+local UnitGroupRolesAssigned = UnitGroupRolesAssigned
+local UnitIsConnected = UnitIsConnected
+local UnitIsDead = UnitIsDead
+local UnitIsGhost = UnitIsGhost
+
+local UnitHealth = UnitHealth
+local UnitHealthMax = UnitHealthMax
+local UnitHealthPercent = UnitHealthPercent
+local UnitGetTotalAbsorbs = UnitGetTotalAbsorbs
+local UnitGetTotalHealAbsorbs = UnitGetTotalHealAbsorbs
+local UnitGetIncomingHeals = UnitGetIncomingHeals
+
+local UnitPower = UnitPower
+local UnitPowerMax = UnitPowerMax
+local UnitPowerType = UnitPowerType
+local UnitPowerPercent = UnitPowerPercent
+
 local awayStatusByUnit = {}
 
 local function CanAccessValue(value)

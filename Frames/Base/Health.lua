@@ -7,6 +7,11 @@ addon.Frames.Base.Health = addon.Frames.Base.Health or {}
 local Health = addon.Frames.Base.Health
 local LSM = LibStub("LibSharedMedia-3.0")
 
+local UnitExists = UnitExists
+local UnitClass = UnitClass
+local UnitReaction = UnitReaction
+local GetClassColor = C_ClassColor.GetClassColor
+
 local settingsCache = setmetatable({}, { __mode = "k" })
 
 local function UpdateSettingsCache(settings)
@@ -77,7 +82,7 @@ local function ApplyHealthColor(healthBar, frame, settings)
 		end
 	end
 
-	local classColor = classToken and C_ClassColor.GetClassColor(classToken)
+	local classColor = classToken and GetClassColor(classToken)
 	if classColor then
 		healthBar:SetStatusBarColor(classColor:GetRGBA())
 	else

@@ -78,6 +78,10 @@ local miniCCRefreshFrames = nil
 local miniCCRefreshQueued = false
 
 local IsSupportedUnit = addon.Utilities.IsSupportedUnit
+local UnitExists = UnitExists
+local UnitGUID = UnitGUID
+local InCombatLockdown = InCombatLockdown
+local IsInInstance = IsInInstance
 
 local function UpdateLiveFrameClickCasting(frame)
 	if InCombatLockdown() then

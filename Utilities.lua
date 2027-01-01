@@ -3,6 +3,13 @@ local _, addon = ...
 local Utilities = {}
 addon.Utilities = Utilities
 
+local UnitExists = UnitExists
+local UnitIsVisible = UnitIsVisible
+local UnitCanAssist = UnitCanAssist
+local UnitInVehicle = UnitInVehicle
+local UnitTargetsVehicleInRaidUI = UnitTargetsVehicleInRaidUI
+local issecretvalue = issecretvalue
+
 local cachedPixelStep
 local ALLOWED_FONT_OUTLINE_VALUES = {
 	[""] = true,
