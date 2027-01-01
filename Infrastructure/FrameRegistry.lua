@@ -149,15 +149,41 @@ function MRF_OnUnitFrameLoad(frame)
 	frame.frameType = frame.frameType or parentFrameType
 	frame.settingsType = frame.settingsType or parentSettingsType
 	frame.dataProvider = addon.Frames.DataProvider.Live
+
 	frame.widgets = {
 		texts = {},
 		bars = {},
 		indicators = {},
 		icons = {},
 	}
+	
 	frame.managedContainers = {
 		dispels = {},
 	}
+
+	if frame.frameType ~= "boss" then
+		frame:HookScript("OnHide", function(self)
+			local unit = self.unit
+
+			if unit and unitFrameMap[unit] == self then
+				unitFrameMap[unit] = nil
+				NotifyMiniCCFramesChanged()
+			end
+		end)
+
+		frame:HookScript("OnShow", function(self)
+			local unit = self.unit
+
+			if IsSupportedUnit(unit) and unitFrameMap[unit] ~= self then
+				unitFrameMap[unit] = self
+				self.RosterKey = nil
+
+				NotifyMiniCCFramesChanged()
+				addon.UpdateScheduler:Notify("rosterChanged")
+			end
+		end)
+	end
+
 	addon.Frames.ClickCasting:CreateClickCastingButton(frame)
 
 	local targetedSpellsApi = _G.TargetedSpellsAPI
