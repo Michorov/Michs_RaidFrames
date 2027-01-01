@@ -2,10 +2,8 @@ local addonName, addon = ...
 
 local function InitializeAddon()
 	addon.Utilities:RefreshPixelGrid()
-	addon.Utilities.PixelPerfect:RefreshScaling()
 
 	addon.Database:Initialize()
-	addon.Utilities.PixelPerfect:SetGlobalScale(addon.Database:GetProfile().core.uiScale)
 	addon.PixelPerfectLiveScaler:SetGlobalScale(addon.Database:GetProfile().core.uiScale)
 	addon.Locale:Initialize()
 

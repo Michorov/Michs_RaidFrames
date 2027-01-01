@@ -283,7 +283,6 @@ local function Flush(updateReasons)
 	local globalReasons = updateReasons.global or {}
 	if globalReasons.scalingChanged then
 		addon.Utilities:RefreshPixelGrid()
-		addon.Utilities.PixelPerfect:RefreshScaling()
 		if addon.Options and addon.Options.UpdateLayout then
 			addon.Options:UpdateLayout()
 		end

@@ -142,7 +142,6 @@ function General:Create(panel)
 			profile.core.uiScale = value
 		end,
 		onChange = function(value)
-			addon.Utilities.PixelPerfect:SetGlobalScale(value)
 			addon.PixelPerfectLiveScaler:SetGlobalScale(value)
 			addon.UpdateScheduler:Notify("layoutChanged")
 			addon.Modules:RequestUpdateSettings()
