@@ -318,14 +318,12 @@ function EventHandler:UNIT_HEAL_PREDICTION(unit)
 end
 
 function EventHandler:PARTY_MEMBER_ENABLE(unit)
-	-- UnitIsVisible can still report the old value during PARTY_MEMBER_DISABLE.
 	addon.UpdateScheduler:Notify("unitVisibilityChanged", unit)
 end
 
 EventHandler.PARTY_MEMBER_DISABLE = EventHandler.PARTY_MEMBER_ENABLE
 
 function EventHandler:UNIT_AURA(unit)
-	-- Boss units don't have party membership events.
 	if not self:IsVehicleAuraUpdateBlocked(unit) then
 		addon.FrameRegistry:UpdateManagedContainersVisibility(unit)
 	end

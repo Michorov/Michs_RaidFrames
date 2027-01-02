@@ -279,7 +279,6 @@ local function Flush(updateReasons)
 		globalReasons.clickCastingSettingsChanged = nil
 	end
 
-	-- A preview-only change should skip UpdateAllUnits.
 	local updatePreviewIcons = globalReasons.updatePreviewIcons
 	globalReasons.updatePreviewIcons = nil
 

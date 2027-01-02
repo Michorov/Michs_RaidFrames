@@ -307,7 +307,6 @@ local function UpdateRaidHeaderVisibility(groups)
 			enabled = groupIndex == 1
 		end
 
-		-- IsShown tracks the subgroup selection even when the raid parent is hidden.
 		if header:IsShown() ~= enabled then
 			header:SetShown(enabled)
 		end
@@ -338,7 +337,6 @@ function FrameRegistry:UpdateStateDrivers(allowInCombat)
 
 	UpdateRaidHeaderVisibility((profile.raid and profile.raid.groups) or {})
 
-	-- Keep the driver's statehidden writes off the secure group headers.
 	SetVisibilityDriver(partyHeader.visibilityParent, partyCondition)
 	SetVisibilityDriver(raidHeaders.visibilityParent, raidCondition)
 	SetVisibilityDriver(partyBossGroup.container, partySettings.npcEnabled == true and partyCondition or "hide")
@@ -733,7 +731,6 @@ function FrameRegistry:Initialize()
 	local partySettings = profile.party or {}
 	local raidSettings = self:ResolveRaidSettings(profile)
 
-	-- Both parents must stay visible until the headers have preallocated their buttons.
 	partyHeader.visibilityParent = addon.Frames:CreateHeaderContainer("MRF_PartyContainer")
 	raidHeaders.visibilityParent = addon.Frames:CreateHeaderContainer("MRF_RaidContainer")
 

@@ -247,14 +247,12 @@ local function LayoutRaidChildren(header, width, height, point, xOffset, yOffset
 		end
 	end
 
-	-- Blizzard measures the first child when the header attributes change.
 	header:SetAttribute("point", point)
 	header:SetAttribute("xOffset", xOffset)
 	header:SetAttribute("yOffset", yOffset)
 end
 
 local function UpdateRaidHeaderLayoutArena(group, partySettings)
-	-- Arena teammates use raid1 through raid3, so keep raid header 1 with party settings.
 	local header = group.containers[1]
 	if not header then
 		return

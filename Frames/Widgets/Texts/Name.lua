@@ -96,7 +96,6 @@ local function CanRetryName(frame)
 		return false
 	end
 
-	-- Boss frames keep their unit token even after the NPC disappears.
 	if frame.frameType == "boss" then
 		return UnitExists(unit)
 	end
