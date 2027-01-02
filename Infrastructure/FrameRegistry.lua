@@ -10,11 +10,13 @@ FrameRegistry.needsLayoutUpdateAfterCombat = false
 
 local partyHeader = {
 	settingsType = "party",
+	visibilityParent = nil,
 	container = nil,
 }
 
 local raidHeaders = {
 	settingsType = "raid",
+	visibilityParent = nil,
 	containers = {},
 }
 
@@ -286,95 +288,61 @@ local function ApplyBlizzardFramesVisibility()
 	end
 end
 
-function FrameRegistry:UpdateStateDrivers(allowInCombat)
-	local profile = addon.Database:GetProfile()
-	local showSoloPartyFrame = profile and profile.core and profile.core.showSoloPartyFrame == true
-	local testModeActive = testPartyGroup.isActive or testRaidGroup.isActive
-	local partySettings = profile.party or {}
-	local raidSettings = self:ResolveRaidSettings(profile)
-	local npcPartyEnabled = partySettings.npcEnabled == true
-	local npcRaidEnabled = raidSettings.npcEnabled == true
+local visibilityConditions = {}
 
+local function SetVisibilityDriver(frame, condition)
+	if visibilityConditions[frame] == condition then
+		return
+	end
+
+	RegisterStateDriver(frame, "visibility", condition)
+	visibilityConditions[frame] = condition
+end
+
+local function UpdateRaidHeaderVisibility(groups)
+	local _, instanceType = IsInInstance()
+	for groupIndex, header in ipairs(raidHeaders.containers) do
+		local enabled = groups[groupIndex] == true
+		if instanceType == "arena" then
+			enabled = groupIndex == 1
+		end
+
+		-- IsShown tracks the subgroup selection even when the raid parent is hidden.
+		if header:IsShown() ~= enabled then
+			header:SetShown(enabled)
+		end
+	end
+end
+
+function FrameRegistry:UpdateStateDrivers(allowInCombat)
 	if InCombatLockdown() and allowInCombat ~= true then
 		return
 	end
 
-	UnregisterStateDriver(partyHeader.container, "visibility")
-	UnregisterStateDriver(partyBossGroup.container, "visibility")
-	for _, raidContainer in ipairs(raidHeaders.containers) do
-		UnregisterStateDriver(raidContainer, "visibility")
-	end
-	UnregisterStateDriver(raidBossGroup.container, "visibility")
+	local profile = addon.Database:GetProfile()
+	local showSoloPartyFrame = profile.core and profile.core.showSoloPartyFrame == true
+	local testModeActive = testPartyGroup.isActive or testRaidGroup.isActive
+	local partySettings = profile.party or {}
+	local raidSettings = self:ResolveRaidSettings(profile)
 
-	local raidGroupSettings = (profile.raid and profile.raid.groups) or {}
-
+	local partyCondition, raidCondition
 	if testModeActive then
-		if showSoloPartyFrame then
-			RegisterStateDriver(partyHeader.container, "visibility", "[@player,combat,nogroup:raid] show; hide")
-			RegisterStateDriver(
-				partyBossGroup.container,
-				"visibility",
-				npcPartyEnabled and "[@player,combat,nogroup:raid] show; hide" or "hide"
-			)
-		else
-			RegisterStateDriver(
-				partyHeader.container,
-				"visibility",
-				"[@player,combat,group:party,nogroup:raid] show; hide"
-			)
-			RegisterStateDriver(
-				partyBossGroup.container,
-				"visibility",
-				npcPartyEnabled and "[@player,combat,group:party,nogroup:raid] show; hide" or "hide"
-			)
-		end
-
-		for groupIndex, raidContainer in ipairs(raidHeaders.containers) do
-			if raidGroupSettings[groupIndex] then
-				RegisterStateDriver(raidContainer, "visibility", "[@player,combat,group:raid] show; hide")
-			else
-				RegisterStateDriver(raidContainer, "visibility", "hide")
-			end
-		end
-		RegisterStateDriver(
-			raidBossGroup.container,
-			"visibility",
-			npcRaidEnabled and "[@player,combat,group:raid] show; hide" or "hide"
-		)
-
-		self.restoreLiveDriversAfterCombat = false
-		NotifyMiniCCFramesChanged()
-		return
-	end
-
-	if showSoloPartyFrame then
-		RegisterStateDriver(partyHeader.container, "visibility", "[@player,nogroup:raid] show; hide")
-		RegisterStateDriver(
-			partyBossGroup.container,
-			"visibility",
-			npcPartyEnabled and "[@player,nogroup:raid] show; hide" or "hide"
-		)
+		partyCondition = showSoloPartyFrame and "[@player,combat,nogroup:raid] show; hide"
+			or "[@player,combat,group:party,nogroup:raid] show; hide"
+		raidCondition = "[@player,combat,group:raid] show; hide"
 	else
-		RegisterStateDriver(partyHeader.container, "visibility", "[@player,group:party,nogroup:raid] show; hide")
-		RegisterStateDriver(
-			partyBossGroup.container,
-			"visibility",
-			npcPartyEnabled and "[@player,group:party,nogroup:raid] show; hide" or "hide"
-		)
+		partyCondition = showSoloPartyFrame and "[@player,nogroup:raid] show; hide"
+			or "[@player,group:party,nogroup:raid] show; hide"
+		raidCondition = "[@player,group:raid] show; hide"
 	end
 
-	for groupIndex, raidContainer in ipairs(raidHeaders.containers) do
-		if raidGroupSettings[groupIndex] then
-			RegisterStateDriver(raidContainer, "visibility", "[@player,group:raid] show; hide")
-		else
-			RegisterStateDriver(raidContainer, "visibility", "hide")
-		end
-	end
-	RegisterStateDriver(
-		raidBossGroup.container,
-		"visibility",
-		npcRaidEnabled and "[@player,group:raid] show; hide" or "hide"
-	)
+	UpdateRaidHeaderVisibility((profile.raid and profile.raid.groups) or {})
+
+	-- Keep the driver's statehidden writes off the secure group headers.
+	SetVisibilityDriver(partyHeader.visibilityParent, partyCondition)
+	SetVisibilityDriver(raidHeaders.visibilityParent, raidCondition)
+	SetVisibilityDriver(partyBossGroup.container, partySettings.npcEnabled == true and partyCondition or "hide")
+	SetVisibilityDriver(raidBossGroup.container, raidSettings.npcEnabled == true and raidCondition or "hide")
 
 	self.restoreLiveDriversAfterCombat = false
 	NotifyMiniCCFramesChanged()
@@ -765,12 +733,16 @@ function FrameRegistry:Initialize()
 	local partySettings = profile.party or {}
 	local raidSettings = self:ResolveRaidSettings(profile)
 
-	partyHeader.container = addon.Frames:CreatePartyHeader(partySettings)
+	-- Both parents must stay visible until the headers have preallocated their buttons.
+	partyHeader.visibilityParent = addon.Frames:CreateHeaderContainer("MRF_PartyContainer")
+	raidHeaders.visibilityParent = addon.Frames:CreateHeaderContainer("MRF_RaidContainer")
+
+	partyHeader.container = addon.Frames:CreatePartyHeader(partyHeader.visibilityParent, partySettings)
 	partyBossGroup.container = addon.Frames:CreateBossUnitGroup("MRF_PartyBossUnitGroup", "party")
 	partyBossGroup.frames = partyBossGroup.container.frames
 
 	for groupIndex = 1, 8 do
-		raidHeaders.containers[groupIndex] = addon.Frames:CreateRaidHeader(raidSettings, groupIndex)
+		raidHeaders.containers[groupIndex] = addon.Frames:CreateRaidHeader(raidHeaders.visibilityParent, raidSettings, groupIndex)
 	end
 
 	raidBossGroup.container = addon.Frames:CreateBossUnitGroup("MRF_RaidBossUnitGroup", "raid")

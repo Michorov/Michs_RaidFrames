@@ -101,10 +101,16 @@ local function CreateTestGroupDragOverlay(group)
 	return overlay
 end
 
-function Frames:CreateRaidHeader(raidSettings, groupIndex)
+function Frames:CreateHeaderContainer(name)
+	local container = CreateFrame("Frame", name, UIParent)
+	container:SetAllPoints(UIParent)
+	return container
+end
+
+function Frames:CreateRaidHeader(parent, raidSettings, groupIndex)
 	local _, spacingY = self:GetLayoutSpacing(raidSettings)
 
-	local header = CreateFrame("Frame", "MRF_RaidHeader" .. groupIndex, UIParent, "SecureGroupHeaderTemplate")
+	local header = CreateFrame("Frame", "MRF_RaidHeader" .. groupIndex, parent, "SecureGroupHeaderTemplate")
 	header.frameType = "raid"
 	header.settingsType = "raid"
 
@@ -132,7 +138,7 @@ function Frames:CreateRaidHeader(raidSettings, groupIndex)
 	return header
 end
 
-function Frames:CreatePartyHeader(partySettings)
+function Frames:CreatePartyHeader(parent, partySettings)
 	local size = partySettings.size or {}
 	local _, spacingY = self:GetLayoutSpacing(partySettings)
 	local position = partySettings.position or {}
@@ -141,7 +147,7 @@ function Frames:CreatePartyHeader(partySettings)
 	local posX = addon.Utilities:ToUI(addon.Utilities:ToPixels(position.x or 0))
 	local posY = addon.Utilities:ToUI(addon.Utilities:ToPixels(position.y or 0))
 
-	local header = CreateFrame("Frame", "MRF_PartyHeader", UIParent, "SecureGroupHeaderTemplate")
+	local header = CreateFrame("Frame", "MRF_PartyHeader", parent, "SecureGroupHeaderTemplate")
 	header.frameType = "party"
 	header.settingsType = "party"
 

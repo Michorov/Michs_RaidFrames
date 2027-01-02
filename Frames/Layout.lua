@@ -254,13 +254,6 @@ local function LayoutRaidChildren(header, width, height, point, xOffset, yOffset
 end
 
 local function UpdateRaidHeaderLayoutArena(group, partySettings)
-	for i = 2, 8 do
-		local header = group.containers[i]
-		if header then
-			header:Hide()
-		end
-	end
-
 	-- Arena teammates use raid1 through raid3, so keep raid header 1 with party settings.
 	local header = group.containers[1]
 	if not header then
@@ -280,7 +273,6 @@ local function UpdateRaidHeaderLayoutArena(group, partySettings)
 	local totalHeight = (ARENA_RAID_MAX_UNITS * frameHeight) + ((ARENA_RAID_MAX_UNITS - 1) * spacingY)
 	header:ClearAllPoints()
 	header:SetPoint("TOP", UIParent, "CENTER", posX, posY + totalHeight / 2)
-	header:Show()
 end
 
 local function UpdateRaidHeaderLayout(group, settings)
