@@ -234,6 +234,25 @@ function Frames:UpdatePreviewFrameLayout(frame, settings)
 	return widthPx, heightPx
 end
 
+local function LayoutRaidChildren(header, width, height, point, xOffset, yOffset)
+	local directionChanged = header:GetAttribute("point") ~= point
+
+	for i = 1, 5 do
+		local child = header:GetAttribute("child" .. i)
+		if child then
+			if directionChanged then
+				child:ClearAllPoints()
+			end
+			child:SetSize(width, height)
+		end
+	end
+
+	-- Blizzard measures the first child when the header attributes change.
+	header:SetAttribute("point", point)
+	header:SetAttribute("xOffset", xOffset)
+	header:SetAttribute("yOffset", yOffset)
+end
+
 local function UpdateRaidHeaderLayoutArena(group, partySettings)
 	for i = 2, 8 do
 		local header = group.containers[i]
@@ -242,6 +261,7 @@ local function UpdateRaidHeaderLayoutArena(group, partySettings)
 		end
 	end
 
+	-- Arena teammates use raid1 through raid3, so keep raid header 1 with party settings.
 	local header = group.containers[1]
 	if not header then
 		return
@@ -255,25 +275,7 @@ local function UpdateRaidHeaderLayoutArena(group, partySettings)
 	local posX = addon.Utilities:ToUI(layout.positionX)
 	local posY = addon.Utilities:ToUI(layout.positionY)
 
-	header:SetAttribute("point", "TOP")
-	header:SetAttribute("xOffset", 0)
-	header:SetAttribute("yOffset", -spacingY)
-	header:SetAttribute("columnAnchorPoint", "TOPLEFT")
-
-	for i = 1, 5 do
-		local child = header:GetAttribute("child" .. i)
-		if child then
-			child:ClearAllPoints()
-		end
-	end
-	header:SetAttribute("unitsPerColumn", 5)
-
-	for i = 1, 5 do
-		local child = header:GetAttribute("child" .. i)
-		if child then
-			child:SetSize(frameWidth, frameHeight)
-		end
-	end
+	LayoutRaidChildren(header, frameWidth, frameHeight, "TOP", 0, -spacingY)
 
 	local totalHeight = (ARENA_RAID_MAX_UNITS * frameHeight) + ((ARENA_RAID_MAX_UNITS - 1) * spacingY)
 	header:ClearAllPoints()
@@ -336,36 +338,17 @@ local function UpdateRaidHeaderLayout(group, settings)
 	local originXPx = positionXPx - totalWidthPx / 2
 	local originYPx = positionYPx + totalHeightPx / 2
 
+	local frameWidth = addon.Utilities:ToUI(frameWidthPx)
+	local frameHeight = addon.Utilities:ToUI(frameHeightPx)
+	local point = isVertical and "LEFT" or "TOP"
+	local xOffset = isVertical and layout.spacingXUI or 0
+	local yOffset = isVertical and 0 or -layout.spacingYUI
+
 	local groupPos = 0
 	for _, subgroup in ipairs(orderedGroups) do
 		local header = group.containers[subgroup]
 		if header then
-			if isVertical then
-				header:SetAttribute("point", "LEFT")
-				header:SetAttribute("xOffset", layout.spacingXUI)
-				header:SetAttribute("yOffset", 0)
-				header:SetAttribute("columnAnchorPoint", "TOPLEFT")
-			else
-				header:SetAttribute("point", "TOP")
-				header:SetAttribute("xOffset", 0)
-				header:SetAttribute("yOffset", -layout.spacingYUI)
-				header:SetAttribute("columnAnchorPoint", "TOPLEFT")
-			end
-
-			for i = 1, 5 do
-				local child = header:GetAttribute("child" .. i)
-				if child then
-					child:ClearAllPoints()
-				end
-			end
-			header:SetAttribute("unitsPerColumn", 5)
-
-			for i = 1, 5 do
-				local child = header:GetAttribute("child" .. i)
-				if child then
-					child:SetSize(addon.Utilities:ToUI(frameWidthPx), addon.Utilities:ToUI(frameHeightPx))
-				end
-			end
+			LayoutRaidChildren(header, frameWidth, frameHeight, point, xOffset, yOffset)
 
 			header:ClearAllPoints()
 			if isVertical then
