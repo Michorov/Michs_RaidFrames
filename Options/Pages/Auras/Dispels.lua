@@ -50,6 +50,7 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -64,6 +65,7 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -80,6 +82,7 @@ function Dispels:Create(page)
 			end,
 			onChange = function()
 				addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+				addon.UpdateScheduler:Notify("updatePreviewIcons")
 			end,
 		})
 	elseif playerClass == "WARLOCK" then
@@ -93,6 +96,7 @@ function Dispels:Create(page)
 			end,
 			onChange = function()
 				addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+				addon.UpdateScheduler:Notify("updatePreviewIcons")
 			end,
 		})
 	end
@@ -111,6 +115,7 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -129,6 +134,7 @@ function Dispels:Create(page)
 		onChange = function()
 			page.panel:UpdateState()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -143,6 +149,7 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -157,6 +164,7 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -174,6 +182,7 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -191,6 +200,7 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -207,6 +217,7 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 

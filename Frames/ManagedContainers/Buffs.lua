@@ -233,4 +233,8 @@ function Buffs:Init()
 		module = self,
 		settingsReason = "buffAurasSettingsChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+	end)
 end

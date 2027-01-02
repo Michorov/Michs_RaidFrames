@@ -6,12 +6,9 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.Dispels = addon.Frames.Widgets.Icons.Dispels or {}
 
 local Dispels = addon.Frames.Widgets.Icons.Dispels
-local liveScaler = addon.PixelPerfectLiveScaler
 local previewScaler = addon.PixelPerfectPreviewScaler
 
-local settingsCache = setmetatable({}, { __mode = "k" })
-
-local function UpdateSettingsCache(settings)
+local function BuildSettings(settings)
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local dispels = icons.dispels or {}
@@ -19,7 +16,7 @@ local function UpdateSettingsCache(settings)
 	local gradientDirection = dispels.gradientDirection == 1 and 1 or 0
 	local borderSizeUI = previewScaler:ToUI(1)
 
-	settingsCache[settings] = {
+	return {
 		enabled = dispels.enabled ~= false,
 		showOverlay = dispels.showOverlay ~= false,
 		showIcons = dispels.showIcons ~= false,
@@ -33,8 +30,6 @@ local function UpdateSettingsCache(settings)
 		texture = dispels.texture == "Flat" and "Flat" or "Gradient",
 		gradientDirection = gradientDirection,
 	}
-
-	return settingsCache[settings]
 end
 
 local function CreatePreviewIcon(container)
@@ -263,16 +258,12 @@ function Dispels:UpdateSettings(frame, settings)
 		return
 	end
 
-	ShowPreview(frame, container, UpdateSettingsCache(settings))
+	ShowPreview(frame, container, BuildSettings(settings))
 end
 
 function Dispels:Init()
 	addon.Modules:Register({
 		module = self,
-		settingsReason = "dispelsSettingsChanged",
+		settingsReason = "updatePreviewIcons",
 	})
-
-	liveScaler:RegisterForUpdate(function()
-		addon.UpdateScheduler:Notify("dispelsSettingsChanged")
-	end)
 end

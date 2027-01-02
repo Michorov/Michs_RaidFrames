@@ -152,4 +152,8 @@ function Defensives:Init()
 		settingsReason = "bigDefensiveAurasSettingsChanged",
 		stateReason = "unitVisibilityChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+	end)
 end

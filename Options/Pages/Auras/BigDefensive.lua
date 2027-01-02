@@ -35,6 +35,7 @@ function BigDefensive:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -51,6 +52,7 @@ function BigDefensive:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -70,6 +72,7 @@ function BigDefensive:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -87,6 +90,7 @@ function BigDefensive:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -104,6 +108,7 @@ function BigDefensive:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -120,6 +125,7 @@ function BigDefensive:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -137,6 +143,7 @@ function BigDefensive:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -153,6 +160,7 @@ function BigDefensive:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 

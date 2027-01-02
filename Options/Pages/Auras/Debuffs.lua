@@ -40,7 +40,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
-			addon.UpdateScheduler:Notify("aurasStateChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -54,6 +54,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -70,6 +71,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -85,6 +87,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -102,6 +105,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -118,6 +122,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -134,6 +139,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -150,6 +156,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -169,6 +176,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -185,6 +193,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -201,6 +210,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -218,6 +228,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -232,6 +243,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -249,6 +261,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -265,6 +278,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -282,6 +296,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -298,6 +313,7 @@ function Debuffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 

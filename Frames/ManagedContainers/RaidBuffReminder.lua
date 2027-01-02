@@ -264,4 +264,8 @@ function RaidBuffReminder:Init()
 		settingsReason = "raidBuffReminderSettingsChanged",
 		stateReason = "statusStateChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+	end)
 end

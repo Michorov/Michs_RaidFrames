@@ -55,19 +55,15 @@ local previewWidgetFlags = {
 	buffs = {
 		label = "Buffs",
 		enabled = false,
-		updateStateReason = "aurasStateChanged",
+		updateStateReason = "updatePreviewIcons",
 		linkedWidgets = { "customBuffs", "buffOverlay" },
 	},
-	customBuffs = { label = "Buffs Custom", enabled = false, updateStateReason = "aurasStateChanged" },
-	buffOverlay = { label = "Buffs Overlay", enabled = false, updateStateReason = "aurasStateChanged" },
-	raidBuffReminder = { label = "Buff Reminder", enabled = false, updateStateReason = "aurasStateChanged" },
-	debuffs = { label = "Debuffs", enabled = false, updateStateReason = "aurasStateChanged" },
-	bigDefensive = { label = "Big Defensive", enabled = false, updateStateReason = "aurasStateChanged" },
-	dispels = {
-		label = "Dispels",
-		enabled = false,
-		updateStateReason = "dispelsSettingsChanged",
-	},
+	customBuffs = { label = "Buffs Custom", enabled = false, updateStateReason = "updatePreviewIcons" },
+	buffOverlay = { label = "Buffs Overlay", enabled = false, updateStateReason = "updatePreviewIcons" },
+	raidBuffReminder = { label = "Buff Reminder", enabled = false, updateStateReason = "updatePreviewIcons" },
+	debuffs = { label = "Debuffs", enabled = false, updateStateReason = "updatePreviewIcons" },
+	bigDefensive = { label = "Big Defensive", enabled = false, updateStateReason = "updatePreviewIcons" },
+	dispels = { label = "Dispels", enabled = false, updateStateReason = "updatePreviewIcons" },
 }
 
 local previewPageWidgets = {
@@ -125,6 +121,12 @@ local function Localize(key)
 	return panel and panel:Localize(key) or (addon.L and addon.L[key]) or key
 end
 
+function Preview:GetActiveFrame()
+	if preview and preview:IsVisible() then
+		return activeMode == "party" and preview.partyFrame or preview.raidFrame
+	end
+end
+
 local function NotifyPreviewStateChanged(changedWidgets)
 	local notifiedReasons = {}
 
@@ -135,13 +137,6 @@ local function NotifyPreviewStateChanged(changedWidgets)
 			notifiedReasons[flag.updateStateReason] = true
 			addon.UpdateScheduler:Notify(flag.updateStateReason)
 		end
-	end
-end
-
-local function NotifyPreviewWidgetStateChanged(widgetKey)
-	local flag = previewWidgetFlags[widgetKey]
-	if flag and flag.updateStateReason then
-		addon.UpdateScheduler:Notify(flag.updateStateReason)
 	end
 end
 
@@ -256,6 +251,8 @@ function Preview:SetMode(mode)
 	if preview.raidFrame then
 		preview.raidFrame:SetShown(activeMode == "raid")
 	end
+
+	addon.UpdateScheduler:Notify("updatePreviewIcons")
 end
 
 function Preview:SetActivePage(pageKey)
@@ -356,7 +353,9 @@ function Preview:SetWidgetEnabled(widgetKey, enabled)
 		end
 	end
 
-	NotifyPreviewWidgetStateChanged(widgetKey)
+	if flag.updateStateReason then
+		addon.UpdateScheduler:Notify(flag.updateStateReason)
+	end
 end
 
 function Preview:UpdateFrameLayout(frame, settings)

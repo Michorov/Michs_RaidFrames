@@ -6,12 +6,9 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.RaidBuffReminder = addon.Frames.Widgets.Icons.RaidBuffReminder or {}
 
 local RaidBuffReminder = addon.Frames.Widgets.Icons.RaidBuffReminder
-local liveScaler = addon.PixelPerfectLiveScaler
 local previewScaler = addon.PixelPerfectPreviewScaler
 
-local settingsCache = setmetatable({}, { __mode = "k" })
-
-local function UpdateSettingsCache(settings)
+local function BuildSettings(settings)
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local raidBuffReminder = icons.raidBuffReminder or {}
@@ -19,7 +16,7 @@ local function UpdateSettingsCache(settings)
 	local borderColor = raidBuffReminder.borderColor or {}
 	local borderSizeUI = previewScaler:ToUI(raidBuffReminder.borderSizePx ~= 0 and 1 or 0)
 
-	local result = {
+	return {
 		enabled = raidBuffReminder.enabled ~= false,
 		showInCombat = raidBuffReminder.showInCombat == true,
 		anchor = raidBuffReminder.anchor or "CENTER",
@@ -34,9 +31,6 @@ local function UpdateSettingsCache(settings)
 			a = borderColor.a or 1,
 		},
 	}
-
-	settingsCache[settings] = result
-	return result
 end
 
 function RaidBuffReminder:Ensure(frame)
@@ -63,7 +57,7 @@ function RaidBuffReminder:UpdateSettings(frame, settings)
 		return
 	end
 
-	local cachedSettings = UpdateSettingsCache(settings)
+	local cachedSettings = BuildSettings(settings)
 
 	addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, cachedSettings)
 	addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, cachedSettings)
@@ -77,16 +71,6 @@ function RaidBuffReminder:UpdateSettings(frame, settings)
 		cachedSettings.offsetXUI,
 		cachedSettings.offsetYUI
 	)
-end
-
-function RaidBuffReminder:UpdateState(frame, settings)
-	local icon = frame.raidBuffReminderIcon
-
-	if not icon then
-		return
-	end
-
-	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.raidBuffReminder ~= true then
 		icon:Hide()
@@ -103,92 +87,31 @@ function RaidBuffReminder:UpdateState(frame, settings)
 		return
 	end
 
-	local unit = frame.unit
 	local provider = frame.dataProvider
-	local isTestProvider = provider == addon.Frames.DataProvider.Test
-	local classBuffSpellIds, blessingOfTheBronzeSpellIds = provider:GetRaidBuffReminderSpellIds(frame)
-
-	if not classBuffSpellIds and not blessingOfTheBronzeSpellIds then
+	local classBuffs, blessingOfTheBronze = provider:GetRaidBuffReminderSpellIds(frame)
+	local spellIds = blessingOfTheBronze or classBuffs
+	if not spellIds or not spellIds[1] then
 		icon:Hide()
 		return
 	end
 
-	if not isTestProvider and (not unit or not UnitExists(unit) or not UnitIsVisible(unit)) then
-		icon:Hide()
-		return
-	end
-
-	if not isTestProvider and (UnitIsDeadOrGhost(unit) or not UnitIsConnected(unit)) then
-		icon:Hide()
-		return
-	end
-
-	if not isTestProvider and not UnitIsPlayer(unit) then
-		icon:Hide()
-		return
-	end
-
-	local auras = provider:GetUnitAuras(frame, "helpful")
-
-	if blessingOfTheBronzeSpellIds then
-		local hasBlessingOfTheBronze = false
-		for _, aura in pairs(auras) do
-			local auraSpellId = aura.spellId
-			if auraSpellId and not issecretvalue(auraSpellId) then
-				for _, bronzeSpellId in ipairs(blessingOfTheBronzeSpellIds) do
-					if auraSpellId == bronzeSpellId then
-						hasBlessingOfTheBronze = true
-						break
-					end
-				end
-			end
-			if hasBlessingOfTheBronze then
-				break
+	for _, aura in pairs(provider:GetUnitAuras(frame, "helpful")) do
+		for _, spellId in ipairs(spellIds) do
+			if aura.spellId == spellId then
+				icon:Hide()
+				return
 			end
 		end
-
-		if not hasBlessingOfTheBronze then
-			addon.Frames.Managers.IconManager:ApplyIconState(icon, {
-				texture = C_Spell.GetSpellTexture(blessingOfTheBronzeSpellIds[1]),
-			})
-		else
-			icon:Hide()
-		end
-	else
-		local hasBuff = false
-		for _, aura in pairs(auras) do
-			local auraSpellId = aura.spellId
-			if auraSpellId and not issecretvalue(auraSpellId) then
-				for _, spellId in ipairs(classBuffSpellIds) do
-					if auraSpellId == spellId then
-						hasBuff = true
-						break
-					end
-				end
-			end
-			if hasBuff then
-				break
-			end
-		end
-
-		if not hasBuff then
-			addon.Frames.Managers.IconManager:ApplyIconState(icon, {
-				texture = C_Spell.GetSpellTexture(classBuffSpellIds[1]),
-			})
-		else
-			icon:Hide()
-		end
 	end
+
+	addon.Frames.Managers.IconManager:ApplyIconState(icon, {
+		texture = C_Spell.GetSpellTexture(spellIds[1]),
+	})
 end
 
 function RaidBuffReminder:Init()
 	addon.Modules:Register({
 		module = self,
-		settingsReason = "raidBuffReminderSettingsChanged",
-		stateReason = "aurasStateChanged",
+		settingsReason = "updatePreviewIcons",
 	})
-
-	liveScaler:RegisterForUpdate(function()
-		addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
-	end)
 end

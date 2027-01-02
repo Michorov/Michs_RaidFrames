@@ -139,7 +139,7 @@ function BuffOverlay:Create(page)
 		end)
 
 		addon.UpdateScheduler:Notify("buffOverlaySettingsChanged")
-		addon.UpdateScheduler:Notify("aurasStateChanged")
+		addon.UpdateScheduler:Notify("updatePreviewIcons")
 	end
 
 	local function EnsureRowPool(targetCount)

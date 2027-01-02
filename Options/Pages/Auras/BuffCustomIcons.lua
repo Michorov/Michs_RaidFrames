@@ -265,7 +265,7 @@ function BuffCustomIcons:Create(page)
 		end)
 
 		addon.UpdateScheduler:Notify("customBuffSettingsChanged")
-		addon.UpdateScheduler:Notify("aurasStateChanged")
+		addon.UpdateScheduler:Notify("updatePreviewIcons")
 	end
 
 	buffDropdown:SetOnValueChanged(function(_, value)

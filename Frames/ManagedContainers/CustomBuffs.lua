@@ -227,4 +227,8 @@ function CustomBuffs:Init()
 		module = self,
 		settingsReason = "customBuffSettingsChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("customBuffSettingsChanged")
+	end)
 end

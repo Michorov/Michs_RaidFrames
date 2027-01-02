@@ -105,7 +105,7 @@ function BuffFilters:Create(page)
 
 				addon.UpdateScheduler:Notify("buffAuraFiltersChanged")
 				addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
-				addon.UpdateScheduler:Notify("aurasStateChanged")
+				addon.UpdateScheduler:Notify("updatePreviewIcons")
 			end)
 
 			local row = {

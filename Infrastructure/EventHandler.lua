@@ -190,7 +190,6 @@ function EventHandler:PLAYER_ENTERING_WORLD()
 	addon.FrameRegistry:Initialize()
 	addon.Frames.Widgets.Indicators.Ping:ClearAll()
 
-	addon.UpdateScheduler:Notify("aurasStateChanged")
 	addon.UpdateScheduler:Notify("unitVisibilityChanged")
 	addon.UpdateScheduler:Notify("statusStateChanged")
 	addon.UpdateScheduler:Notify("outOfRangeAlphaStateChanged")
@@ -392,7 +391,6 @@ function EventHandler:UNIT_TARGETABLE_CHANGED(unit)
 	addon.UpdateScheduler:Notify("healAbsorbsStateChanged", unit)
 	addon.UpdateScheduler:Notify("nameStateChanged", unit)
 	addon.UpdateScheduler:Notify("statusStateChanged", unit)
-	addon.UpdateScheduler:Notify("aurasStateChanged", unit)
 	addon.UpdateScheduler:Notify("outOfRangeAlphaStateChanged", unit)
 end
 
@@ -418,7 +416,6 @@ function EventHandler:ACTIVE_PLAYER_SPECIALIZATION_CHANGED()
 	addon.Database:ApplyProfileForCurrentSpec()
 	addon.UpdateScheduler:Notify("clickCastingSettingsChanged")
 	addon.UpdateScheduler:Notify("buffOverlaySettingsChanged")
-	addon.UpdateScheduler:Notify("aurasStateChanged")
 
 	if addon.Options and addon.Options.RefreshState then
 		addon.Options:RefreshState()

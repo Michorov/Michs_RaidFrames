@@ -106,8 +106,6 @@ local function BuildSettingsUpdater(updateReasons)
 		if updateReasons.buffAurasSettingsChanged then
 			addon.Frames.ManagedContainers.Buffs:UpdateSettings(frame, settings)
 			addon.Frames.ManagedContainers.CustomBuffs:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.Buffs:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.Buffs:UpdateState(frame, settings)
 		end
 
 		if updateReasons.buffAuraFiltersChanged then
@@ -116,44 +114,32 @@ local function BuildSettingsUpdater(updateReasons)
 
 		if updateReasons.customBuffSettingsChanged then
 			addon.Frames.ManagedContainers.CustomBuffs:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.CustomBuffs:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.CustomBuffs:UpdateState(frame, settings)
 		end
 
 		if updateReasons.buffOverlaySettingsChanged then
 			addon.Frames.ManagedContainers.BuffOverlay:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Bars.BuffOverlay:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Bars.BuffOverlay:UpdateState(frame, settings)
 		end
 
 		if updateReasons.debuffAurasSettingsChanged then
 			addon.Frames.ManagedContainers.Debuffs:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.Debuffs:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.Debuffs:UpdateState(frame, settings)
 		end
 
 		if updateReasons.bigDefensiveAurasSettingsChanged then
 			addon.Frames.ManagedContainers.Defensives:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.BigDefensive:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.BigDefensive:UpdateState(frame, settings)
 		end
 
 		if updateReasons.raidBuffReminderSettingsChanged then
 			addon.Frames.ManagedContainers.RaidBuffReminder:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.RaidBuffReminder:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.RaidBuffReminder:UpdateState(frame, settings)
 		end
 
-		if updateReasons.dispelsSettingsChanged then
-			addon.Frames.ManagedContainers.Dispels:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.Dispels:UpdateSettings(frame, settings)
-		elseif
-			(updateReasons.layoutChanged or updateReasons.healthSettingsChanged or updateReasons.borderSettingsChanged)
-			and not InCombatLockdown()
+		if
+			updateReasons.dispelsSettingsChanged
+			or updateReasons.layoutChanged
+			or updateReasons.healthSettingsChanged
+			or updateReasons.borderSettingsChanged
 		then
 			-- Refresh overlay dimensions, the health clip, and the outer-border inset.
 			addon.Frames.ManagedContainers.Dispels:UpdateSettings(frame, settings)
-			addon.Frames.Widgets.Icons.Dispels:UpdateSettings(frame, settings)
 		end
 	end
 end
@@ -263,18 +249,6 @@ local function BuildStateUpdater(updateReasons)
 			addon.Frames.ManagedContainers.RaidBuffReminder:UpdateState(frame, settings)
 		end
 
-		if updateReasons.aurasStateChanged then
-			addon.Frames.Widgets.Icons.Buffs:UpdateState(frame, settings)
-			addon.Frames.Widgets.Icons.CustomBuffs:UpdateState(frame, settings)
-			addon.Frames.Widgets.Icons.Debuffs:UpdateState(frame, settings)
-			addon.Frames.Widgets.Icons.BigDefensive:UpdateState(frame, settings)
-			addon.Frames.Widgets.Bars.BuffOverlay:UpdateState(frame, settings)
-		end
-
-		if updateReasons.aurasStateChanged or updateReasons.combatStarted or updateReasons.combatEnded then
-			addon.Frames.Widgets.Icons.RaidBuffReminder:UpdateState(frame, settings)
-		end
-
 		if updateReasons.outOfRangeAlphaStateChanged or updateReasons.outOfRangeAlphaSettingChanged then
 			addon.Frames.RangeChecker:UpdateState(frame)
 		end
@@ -305,11 +279,9 @@ local function Flush(updateReasons)
 		globalReasons.clickCastingSettingsChanged = nil
 	end
 
-	local hasUnits = next(updateReasons.units or {}) ~= nil
-	local hasGlobal = next(globalReasons) ~= nil
-	if not hasUnits and not hasGlobal then
-		return
-	end
+	-- A preview-only change should skip UpdateAllUnits.
+	local updatePreviewIcons = globalReasons.updatePreviewIcons
+	globalReasons.updatePreviewIcons = nil
 
 	if globalReasons.layoutChanged then
 		addon.FrameRegistry:UpdateLayout()
@@ -322,11 +294,23 @@ local function Flush(updateReasons)
 		addon.FrameRegistry:UpdateUnit(unit, stateUpdater, settingsUpdater)
 	end
 
-	if hasGlobal then
+	if next(globalReasons) then
 		local stateUpdater = BuildStateUpdater(globalReasons)
 		local settingsUpdater = BuildSettingsUpdater(globalReasons)
 
 		addon.FrameRegistry:UpdateAllUnits(stateUpdater, settingsUpdater)
+	end
+
+	local previewFrame = updatePreviewIcons and addon.Options.Preview:GetActiveFrame()
+	if previewFrame then
+		local settings = addon.Database:GetProfile()[previewFrame.settingsType]
+		addon.Frames.Widgets.Icons.Buffs:UpdateSettings(previewFrame, settings)
+		addon.Frames.Widgets.Icons.CustomBuffs:UpdateSettings(previewFrame, settings)
+		addon.Frames.Widgets.Icons.Debuffs:UpdateSettings(previewFrame, settings)
+		addon.Frames.Widgets.Icons.BigDefensive:UpdateSettings(previewFrame, settings)
+		addon.Frames.Widgets.Icons.Dispels:UpdateSettings(previewFrame, settings)
+		addon.Frames.Widgets.Icons.RaidBuffReminder:UpdateSettings(previewFrame, settings)
+		addon.Frames.Widgets.Bars.BuffOverlay:UpdateSettings(previewFrame, settings)
 	end
 end
 

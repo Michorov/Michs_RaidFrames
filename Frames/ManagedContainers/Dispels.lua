@@ -5,6 +5,7 @@ addon.Frames.ManagedContainers = addon.Frames.ManagedContainers or {}
 addon.Frames.ManagedContainers.Dispels = addon.Frames.ManagedContainers.Dispels or {}
 
 local Dispels = addon.Frames.ManagedContainers.Dispels
+local liveScaler = addon.PixelPerfectLiveScaler
 
 local settingsCache = setmetatable({}, { __mode = "k" })
 
@@ -125,4 +126,8 @@ function Dispels:Init()
 		module = self,
 		settingsReason = "dispelsSettingsChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("dispelsSettingsChanged")
+	end)
 end

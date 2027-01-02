@@ -6,12 +6,9 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.CustomBuffs = addon.Frames.Widgets.Icons.CustomBuffs or {}
 
 local CustomBuffs = addon.Frames.Widgets.Icons.CustomBuffs
-local liveScaler = addon.PixelPerfectLiveScaler
 local previewScaler = addon.PixelPerfectPreviewScaler
 
-local settingsCache = setmetatable({}, { __mode = "k" })
-
-local function UpdateSettingsCache(settings)
+local function BuildSettings(settings)
 	local classFileName = addon.Utilities:GetPlayerClassFileName()
 	local specID = addon.Utilities:GetPlayerSpecID()
 	local section = (settings and settings.widgets and settings.widgets.icons and settings.widgets.icons.customBuffs)
@@ -52,14 +49,10 @@ local function UpdateSettingsCache(settings)
 		end
 	end
 
-	local result = {
-		specAuras = specAuras,
+	return {
 		iconSettings = iconSettings,
 		entryIDsBySpellID = entryIDsBySpellID,
 	}
-
-	settingsCache[settings] = result
-	return result
 end
 
 function CustomBuffs:Ensure(frame)
@@ -98,75 +91,43 @@ function CustomBuffs:UpdateSettings(frame, settings)
 		return
 	end
 
-	local cachedSettings = UpdateSettingsCache(settings)
-
-	for spellId, auraSettings in pairs(cachedSettings.specAuras) do
-		local icon = customBuffs[spellId]
-
-		if auraSettings.enabled then
-			if not icon then
-				icon = addon.Frames.Managers.IconManager:CreateIcon(frame.customBuffsFrame, 1)
-				customBuffs[spellId] = icon
-			end
-
-			local iconSettings = cachedSettings.iconSettings[spellId]
-			addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, iconSettings)
-			icon:ClearAllPoints()
-			icon:SetPoint(
-				iconSettings.anchor,
-				frame.customBuffsFrame,
-				iconSettings.anchor,
-				iconSettings.offsetXUI,
-				iconSettings.offsetYUI
-			)
-
-			addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, iconSettings)
-			addon.Frames.Managers.IconManager:ApplyCountSettings(icon, iconSettings)
-			addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, iconSettings)
-		elseif icon then
-			icon:Hide()
-		end
-	end
-end
-
-function CustomBuffs:UpdateState(frame, settings)
-	local customBuffs = frame.customBuffs
-
-	if not customBuffs then
-		return
-	end
-
-	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
-
-	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.customBuffs ~= true then
-		for _, icon in pairs(customBuffs) do
-			icon:Hide()
-		end
-		return
-	end
-
-	local unit = frame.unit
-	local provider = frame.dataProvider
-	local isTestProvider = provider == addon.Frames.DataProvider.Test
-
-	if not isTestProvider and (not unit or not UnitExists(unit)) then
-		for _, icon in pairs(customBuffs) do
-			icon:Hide()
-		end
-		return
-	end
-
 	for _, icon in pairs(customBuffs) do
 		icon:Hide()
 	end
+	if not frame.previewWidgetVisibility.customBuffs then
+		return
+	end
 
+	local cachedSettings = BuildSettings(settings)
+
+	for entryID, iconSettings in pairs(cachedSettings.iconSettings) do
+		local icon = customBuffs[entryID]
+		if not icon then
+			icon = addon.Frames.Managers.IconManager:CreateIcon(frame.customBuffsFrame, 1)
+			customBuffs[entryID] = icon
+			icon:Hide()
+		end
+
+		addon.Frames.Managers.IconManager:ApplyIconSizeSettings(icon, iconSettings)
+		icon:ClearAllPoints()
+		icon:SetPoint(
+			iconSettings.anchor,
+			frame.customBuffsFrame,
+			iconSettings.anchor,
+			iconSettings.offsetXUI,
+			iconSettings.offsetYUI
+		)
+		addon.Frames.Managers.IconManager:ApplyBorderSettings(icon, iconSettings)
+		addon.Frames.Managers.IconManager:ApplyCountSettings(icon, iconSettings)
+		addon.Frames.Managers.IconManager:ApplyCooldownSettings(icon, iconSettings)
+	end
+
+	local provider = frame.dataProvider
 	local auras = provider:GetUnitAuras(frame, "helpfulPlayer")
 	for _, aura in pairs(auras) do
-		local spellOk, entryID = pcall(function()
-			return aura.spellId and cachedSettings.entryIDsBySpellID[aura.spellId]
-		end)
-		local iconSettings = spellOk and cachedSettings.iconSettings[entryID]
-		if spellOk and iconSettings then
+		local entryID = cachedSettings.entryIDsBySpellID[aura.spellId]
+		local iconSettings = cachedSettings.iconSettings[entryID]
+		if iconSettings then
 			local icon = customBuffs[entryID]
 			if icon and (aura.icon or iconSettings.colorTexture) then
 				local hasExpiration = provider:DoesAuraHaveExpirationTime(frame, aura)
@@ -191,11 +152,6 @@ end
 function CustomBuffs:Init()
 	addon.Modules:Register({
 		module = self,
-		settingsReason = "customBuffSettingsChanged",
-		stateReason = "aurasStateChanged",
+		settingsReason = "updatePreviewIcons",
 	})
-
-	liveScaler:RegisterForUpdate(function()
-		addon.UpdateScheduler:Notify("customBuffSettingsChanged")
-	end)
 end

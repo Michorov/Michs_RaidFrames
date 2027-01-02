@@ -6,13 +6,11 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.Buffs = addon.Frames.Widgets.Icons.Buffs or {}
 
 local Buffs = addon.Frames.Widgets.Icons.Buffs
-local liveScaler = addon.PixelPerfectLiveScaler
 local previewScaler = addon.PixelPerfectPreviewScaler
 
-local settingsCache = setmetatable({}, { __mode = "k" })
 local ENSURE_MAX_ICONS = 10
 
-local function UpdateSettingsCache(settings)
+local function BuildSettings(settings)
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local buffs = icons.buffs or {}
@@ -29,7 +27,7 @@ local function UpdateSettingsCache(settings)
 
 	local borderSizeUI = previewScaler:ToUI(buffs.borderSizePx ~= 0 and 1 or 0)
 
-	local result = {
+	return {
 		enabled = buffs.enabled ~= false,
 		anchor = buffs.anchor or "BOTTOMRIGHT",
 		offsetXUI = previewScaler:ToUI(buffs.offsetX or -2),
@@ -46,9 +44,6 @@ local function UpdateSettingsCache(settings)
 		countOffsetUI = borderSizeUI > 0 and borderSizeUI - previewScaler:ToUI(2) or 0,
 		auraSettingsBySpellID = auraSettingsBySpellID,
 	}
-
-	settingsCache[settings] = result
-	return result
 end
 
 function Buffs:Ensure(frame)
@@ -130,20 +125,10 @@ function Buffs:UpdateSettings(frame, settings)
 		return
 	end
 
-	local cachedSettings = UpdateSettingsCache(settings)
+	local cachedSettings = BuildSettings(settings)
 
 	UpdateContainerSettings(frame, container, cachedSettings)
 	UpdateIconSettings(container, cachedSettings)
-end
-
-function Buffs:UpdateState(frame, settings)
-	local container = frame.buffsContainer
-
-	if not container then
-		return
-	end
-
-	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.buffs ~= true then
 		addon.Frames.Managers.IconManager:HideIcons(container, cachedSettings.maxIcons)
@@ -155,14 +140,7 @@ function Buffs:UpdateState(frame, settings)
 		return
 	end
 
-	local unit = frame.unit
 	local provider = frame.dataProvider
-	local isTestProvider = provider == addon.Frames.DataProvider.Test
-
-	if not isTestProvider and (not unit or not UnitExists(unit)) then
-		container:Hide()
-		return
-	end
 
 	local maxIcons = cachedSettings.maxIcons
 	local shown = 0
@@ -173,16 +151,8 @@ function Buffs:UpdateState(frame, settings)
 			break
 		end
 
-		local ok, customAuraSettings = pcall(function()
-			return cachedSettings.auraSettingsBySpellID[aura.spellId]
-		end)
-		if not ok then
-			customAuraSettings = nil
-		end
-
-		local shouldShowAura = customAuraSettings ~= nil and customAuraSettings.enabled == true
-
-		if shouldShowAura and aura.icon then
+		local customAuraSettings = cachedSettings.auraSettingsBySpellID[aura.spellId]
+		if customAuraSettings and customAuraSettings.enabled == true and aura.icon then
 			local icon = container.icons[shown + 1]
 			if icon and icon.texture then
 				shown = shown + 1
@@ -217,11 +187,6 @@ end
 function Buffs:Init()
 	addon.Modules:Register({
 		module = self,
-		settingsReason = "buffAurasSettingsChanged",
-		stateReason = "aurasStateChanged",
+		settingsReason = "updatePreviewIcons",
 	})
-
-	liveScaler:RegisterForUpdate(function()
-		addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
-	end)
 end

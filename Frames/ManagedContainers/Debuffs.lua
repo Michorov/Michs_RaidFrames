@@ -273,4 +273,8 @@ function Debuffs:Init()
 		module = self,
 		settingsReason = "debuffAurasSettingsChanged",
 	})
+
+	liveScaler:RegisterForUpdate(function()
+		addon.UpdateScheduler:Notify("debuffAurasSettingsChanged")
+	end)
 end

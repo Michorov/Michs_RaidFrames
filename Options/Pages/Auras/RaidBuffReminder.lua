@@ -45,6 +45,7 @@ function RaidBuffReminder:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -58,6 +59,7 @@ function RaidBuffReminder:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -75,6 +77,7 @@ function RaidBuffReminder:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -91,6 +94,7 @@ function RaidBuffReminder:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -107,6 +111,7 @@ function RaidBuffReminder:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -126,6 +131,7 @@ function RaidBuffReminder:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -143,6 +149,7 @@ function RaidBuffReminder:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -158,6 +165,7 @@ function RaidBuffReminder:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("raidBuffReminderSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 

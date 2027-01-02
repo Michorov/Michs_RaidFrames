@@ -40,7 +40,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
-			addon.UpdateScheduler:Notify("aurasStateChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -56,6 +56,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -73,6 +74,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -89,6 +91,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -105,6 +108,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -121,6 +125,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -140,6 +145,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -156,6 +162,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -172,6 +179,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -189,6 +197,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -206,6 +215,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -222,6 +232,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -239,6 +250,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 
@@ -255,6 +267,7 @@ function Buffs:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("buffAurasSettingsChanged")
+			addon.UpdateScheduler:Notify("updatePreviewIcons")
 		end,
 	})
 

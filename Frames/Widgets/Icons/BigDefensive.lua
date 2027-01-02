@@ -6,20 +6,18 @@ addon.Frames.Widgets.Icons = addon.Frames.Widgets.Icons or {}
 addon.Frames.Widgets.Icons.BigDefensive = addon.Frames.Widgets.Icons.BigDefensive or {}
 
 local BigDefensive = addon.Frames.Widgets.Icons.BigDefensive
-local liveScaler = addon.PixelPerfectLiveScaler
 local previewScaler = addon.PixelPerfectPreviewScaler
 
-local settingsCache = setmetatable({}, { __mode = "k" })
 local ENSURE_MAX_ICONS = 10
 
-local function UpdateSettingsCache(settings)
+local function BuildSettings(settings)
 	local widgets = (settings and settings.widgets) or {}
 	local icons = widgets.icons or {}
 	local bigDefensive = icons.bigDefensive or {}
 
 	local borderSizeUI = previewScaler:ToUI(bigDefensive.borderSizePx ~= 0 and 1 or 0)
 
-	local result = {
+	return {
 		anchor = bigDefensive.anchor or "CENTER",
 		relativeAnchor = bigDefensive.relativeAnchor or "CENTER",
 		offsetXUI = previewScaler:ToUI(bigDefensive.offsetX or 0),
@@ -33,9 +31,6 @@ local function UpdateSettingsCache(settings)
 		showCooldown = bigDefensive.showCooldown == true,
 		cooldownFontSizeUI = previewScaler:ToUI(bigDefensive.cooldownFontSize or 10),
 	}
-
-	settingsCache[settings] = result
-	return result
 end
 
 function BigDefensive:Ensure(frame)
@@ -60,7 +55,7 @@ function BigDefensive:UpdateSettings(frame, settings)
 		return
 	end
 
-	local cachedSettings = UpdateSettingsCache(settings)
+	local cachedSettings = BuildSettings(settings)
 
 	container:ClearAllPoints()
 	container:SetPoint(
@@ -95,30 +90,13 @@ function BigDefensive:UpdateSettings(frame, settings)
 			icon:Hide()
 		end
 	end
-end
-
-function BigDefensive:UpdateState(frame, settings)
-	local container = frame.bigDefensiveContainer
-
-	if not container then
-		return
-	end
-
-	local cachedSettings = settingsCache[settings] or UpdateSettingsCache(settings)
 
 	if frame.previewWidgetVisibility and frame.previewWidgetVisibility.bigDefensive ~= true then
 		addon.Frames.Managers.IconManager:HideIcons(container, cachedSettings.maxIcons)
 		return
 	end
 
-	local unit = frame.unit
 	local provider = frame.dataProvider
-	local isTestProvider = provider == addon.Frames.DataProvider.Test
-
-	if not isTestProvider and (not unit or not UnitExists(unit) or not UnitIsVisible(unit)) then
-		container:Hide()
-		return
-	end
 
 	local maxIcons = cachedSettings.maxIcons
 	local shown = 0
@@ -158,11 +136,6 @@ end
 function BigDefensive:Init()
 	addon.Modules:Register({
 		module = self,
-		settingsReason = "bigDefensiveAurasSettingsChanged",
-		stateReason = "aurasStateChanged",
+		settingsReason = "updatePreviewIcons",
 	})
-
-	liveScaler:RegisterForUpdate(function()
-		addon.UpdateScheduler:Notify("bigDefensiveAurasSettingsChanged")
-	end)
 end
