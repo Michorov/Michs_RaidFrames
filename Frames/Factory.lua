@@ -102,11 +102,7 @@ local function CreateTestGroupDragOverlay(group)
 end
 
 function Frames:CreateRaidHeader(raidSettings, groupIndex)
-	local size = raidSettings.size or {}
 	local _, spacingY = self:GetLayoutSpacing(raidSettings)
-
-	local frameWidth = addon.Utilities:ToUI(addon.Utilities:ScaleEven(addon.Utilities:ToPixels(size.width or 112)))
-	local frameHeight = addon.Utilities:ToUI(addon.Utilities:ScaleEven(addon.Utilities:ToPixels(size.height or 56)))
 
 	local header = CreateFrame("Frame", "MRF_RaidHeader" .. groupIndex, UIParent, "SecureGroupHeaderTemplate")
 	header.frameType = "raid"
@@ -126,8 +122,6 @@ function Frames:CreateRaidHeader(raidSettings, groupIndex)
 	header:SetAttribute("showRaid", true)
 	header:SetAttribute("showSolo", false)
 	header:SetAttribute("groupFilter", tostring(groupIndex))
-	header:SetAttribute("frameWidth", frameWidth)
-	header:SetAttribute("frameHeight", frameHeight)
 	header:SetAttribute("sortMethod", "INDEX")
 	header:SetAttribute("unitsPerColumn", 5)
 	header:SetAttribute("maxColumns", 1)
@@ -144,7 +138,6 @@ function Frames:CreatePartyHeader(partySettings)
 	local _, spacingY = self:GetLayoutSpacing(partySettings)
 	local position = partySettings.position or {}
 
-	local frameWidth = addon.Utilities:ToUI(addon.Utilities:ScaleEven(addon.Utilities:ToPixels(size.width or 128)))
 	local frameHeight = addon.Utilities:ToUI(addon.Utilities:ScaleEven(addon.Utilities:ToPixels(size.height or 64)))
 	local posX = addon.Utilities:ToUI(addon.Utilities:ToPixels(position.x or 0))
 	local posY = addon.Utilities:ToUI(addon.Utilities:ToPixels(position.y or 0))
@@ -164,8 +157,6 @@ function Frames:CreatePartyHeader(partySettings)
 	header:SetAttribute("showParty", true)
 	header:SetAttribute("showRaid", false)
 	header:SetAttribute("showSolo", true)
-	header:SetAttribute("frameWidth", frameWidth)
-	header:SetAttribute("frameHeight", frameHeight)
 	header:SetAttribute("groupingOrder", "TANK,HEALER,DAMAGER,NONE")
 	header:SetAttribute("groupBy", "ASSIGNEDROLE")
 	header:SetAttribute("sortMethod", "INDEX")

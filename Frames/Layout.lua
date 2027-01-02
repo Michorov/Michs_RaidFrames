@@ -255,8 +255,6 @@ local function UpdateRaidHeaderLayoutArena(group, partySettings)
 	local posX = addon.Utilities:ToUI(layout.positionX)
 	local posY = addon.Utilities:ToUI(layout.positionY)
 
-	header:SetAttribute("frameWidth", frameWidth)
-	header:SetAttribute("frameHeight", frameHeight)
 	header:SetAttribute("point", "TOP")
 	header:SetAttribute("xOffset", 0)
 	header:SetAttribute("yOffset", -spacingY)
@@ -342,8 +340,6 @@ local function UpdateRaidHeaderLayout(group, settings)
 	for _, subgroup in ipairs(orderedGroups) do
 		local header = group.containers[subgroup]
 		if header then
-			header:SetAttribute("frameWidth", addon.Utilities:ToUI(frameWidthPx))
-			header:SetAttribute("frameHeight", addon.Utilities:ToUI(frameHeightPx))
 			if isVertical then
 				header:SetAttribute("point", "LEFT")
 				header:SetAttribute("xOffset", layout.spacingXUI)
@@ -536,8 +532,6 @@ local function UpdatePartyHeaderLayout(group, settings)
 	header:SetAttribute("point", point)
 	header:SetAttribute("xOffset", isHorizontal and layout.spacingXUI or 0)
 	header:SetAttribute("yOffset", isHorizontal and 0 or -layout.spacingYUI)
-	header:SetAttribute("frameWidth", frameWidth)
-	header:SetAttribute("frameHeight", frameHeight)
 
 	if isHorizontal then
 		local totalWidthPx = (5 * frameWidthPx) + (4 * spacingXPx)
