@@ -4,6 +4,7 @@
 	<Include file="ManagedContainers/ManagedContainers.xml"/>
 	<Include file="Widgets/Widgets.xml"/>
 
+	<Script file="UnitState.lua"/>
 	<Script file="DataProvider.lua"/>
 	<Script file="RangeChecker.lua"/>
 	<Script file="ClickCasting.lua"/>

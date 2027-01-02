@@ -6,6 +6,7 @@ local Frames = addon.Frames
 Frames.DataProvider = Frames.DataProvider or {}
 
 local DataProvider = Frames.DataProvider
+local UnitState = Frames.UnitState
 
 DataProvider.Live = {}
 DataProvider.Test = {}
@@ -18,7 +19,6 @@ local UnitIsConnected = UnitIsConnected
 local UnitIsDead = UnitIsDead
 local UnitIsGhost = UnitIsGhost
 
-local UnitHealth = UnitHealth
 local UnitHealthMax = UnitHealthMax
 local UnitHealthPercent = UnitHealthPercent
 local UnitGetTotalAbsorbs = UnitGetTotalAbsorbs
@@ -229,23 +229,23 @@ end
 
 local liveHealthFormatters = {
 	abbreviated = function(unit)
-		return AbbreviateNumbers(UnitHealth(unit))
+		return AbbreviateNumbers(UnitState:GetCurrentHealth(unit))
 	end,
 	percent = FormatLiveHealthPercent,
 	full = function(unit)
-		return BreakUpLargeNumbers(UnitHealth(unit))
+		return BreakUpLargeNumbers(UnitState:GetCurrentHealth(unit))
 	end,
 	abbreviatedPercent = function(unit)
-		return string.format("%s | %s", AbbreviateNumbers(UnitHealth(unit)), FormatLiveHealthPercent(unit))
+		return string.format("%s | %s", AbbreviateNumbers(UnitState:GetCurrentHealth(unit)), FormatLiveHealthPercent(unit))
 	end,
 	percentAbbreviated = function(unit)
-		return string.format("%s | %s", FormatLiveHealthPercent(unit), AbbreviateNumbers(UnitHealth(unit)))
+		return string.format("%s | %s", FormatLiveHealthPercent(unit), AbbreviateNumbers(UnitState:GetCurrentHealth(unit)))
 	end,
 	fullPercent = function(unit)
-		return string.format("%s | %s", BreakUpLargeNumbers(UnitHealth(unit)), FormatLiveHealthPercent(unit))
+		return string.format("%s | %s", BreakUpLargeNumbers(UnitState:GetCurrentHealth(unit)), FormatLiveHealthPercent(unit))
 	end,
 	percentFull = function(unit)
-		return string.format("%s | %s", FormatLiveHealthPercent(unit), BreakUpLargeNumbers(UnitHealth(unit)))
+		return string.format("%s | %s", FormatLiveHealthPercent(unit), BreakUpLargeNumbers(UnitState:GetCurrentHealth(unit)))
 	end,
 }
 
@@ -280,7 +280,7 @@ function DataProvider.Live:GetHealth(frame)
 		return 0, 1
 	end
 
-	return UnitHealth(frame.unit), UnitHealthMax(frame.unit)
+	return UnitState:GetCurrentHealth(frame.unit), UnitHealthMax(frame.unit)
 end
 
 function DataProvider.Test:GetHealth(frame)

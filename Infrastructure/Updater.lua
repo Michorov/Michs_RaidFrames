@@ -256,6 +256,8 @@ local function BuildStateUpdater(updateReasons)
 end
 
 local function Flush(updateReasons)
+	addon.Frames.UnitState:Clear()
+
 	local globalReasons = updateReasons.global or {}
 	if globalReasons.scalingChanged then
 		addon.Utilities:RefreshPixelGrid()
