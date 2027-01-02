@@ -134,19 +134,15 @@ local function UpdateAuraGroupSettings(frame, cachedSettings)
 end
 
 local function UnregisterDebuffBorder(button)
-	local edges = button.innerBorder.edges
-
-	if button.debuffBorderTextureIndexes then
-		for i = #button.debuffBorderTextureIndexes, 1, -1 do
-			button:RemoveDispelTypeTexture(button.debuffBorderTextureIndexes[i])
-		end
+	if not button.debuffBorderRegistered then
+		return
 	end
 
-	for _, edge in pairs(edges) do
+	for _, edge in pairs(button.innerBorder.edges) do
+		button:RemoveDispelTypeTexture(edge)
 		edge:SetColorTexture(1, 1, 1, 0)
 	end
 
-	button.debuffBorderTextureIndexes = nil
 	button.debuffBorderRegistered = false
 end
 
@@ -155,22 +151,15 @@ local function RegisterDebuffBorder(button)
 		return
 	end
 
-	local edges = button.innerBorder.edges
-
 	local options = {
 		showWhenHarmful = true,
 		showWithoutDispelType = true,
 		style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
 	}
 
-	button.debuffBorderTextureIndexes = {}
-
-	for _, edge in pairs(edges) do
+	for _, edge in pairs(button.innerBorder.edges) do
 		edge:SetColorTexture(1, 1, 1, 1)
-		local index = button:AddDispelTypeTexture(edge, options)
-		if index then
-			table.insert(button.debuffBorderTextureIndexes, index)
-		end
+		button:AddDispelTypeTexture(edge, options)
 	end
 
 	button.debuffBorderRegistered = true
