@@ -28,7 +28,6 @@ local function CreateUnitEventTrackers()
 		frame:RegisterUnitEvent("UNIT_ABSORB_AMOUNT_CHANGED", unit)
 		frame:RegisterUnitEvent("UNIT_HEAL_ABSORB_AMOUNT_CHANGED", unit)
 		frame:RegisterUnitEvent("UNIT_HEAL_PREDICTION", unit)
-		frame:RegisterUnitEvent("UNIT_AURA", unit)
 		frame:RegisterUnitEvent("UNIT_NAME_UPDATE", unit)
 		frame:RegisterUnitEvent("UNIT_CONNECTION", unit)
 		frame:RegisterUnitEvent("UNIT_ENTERING_VEHICLE", unit)
@@ -37,7 +36,11 @@ local function CreateUnitEventTrackers()
 		frame:RegisterUnitEvent("UNIT_EXITED_VEHICLE", unit)
 
 		if unit:match("^boss%d+$") then
+			frame:RegisterUnitEvent("UNIT_AURA", unit)
 			frame:RegisterUnitEvent("UNIT_TARGETABLE_CHANGED", unit)
+		else
+			frame:RegisterUnitEvent("PARTY_MEMBER_ENABLE", unit)
+			frame:RegisterUnitEvent("PARTY_MEMBER_DISABLE", unit)
 		end
 
 		frame:SetScript("OnEvent", function(_, event, eventUnit, ...)
@@ -188,6 +191,7 @@ function EventHandler:PLAYER_ENTERING_WORLD()
 	addon.Frames.Widgets.Indicators.Ping:ClearAll()
 
 	addon.UpdateScheduler:Notify("aurasStateChanged")
+	addon.UpdateScheduler:Notify("unitVisibilityChanged")
 	addon.UpdateScheduler:Notify("statusStateChanged")
 	addon.UpdateScheduler:Notify("outOfRangeAlphaStateChanged")
 end
@@ -314,20 +318,34 @@ function EventHandler:UNIT_HEAL_PREDICTION(unit)
 	addon.UpdateScheduler:Notify("healPredictionStateChanged", unit)
 end
 
+function EventHandler:PARTY_MEMBER_ENABLE(unit)
+	-- UnitIsVisible can still report the old value during PARTY_MEMBER_DISABLE.
+	addon.UpdateScheduler:Notify("unitVisibilityChanged", unit)
+end
+
+EventHandler.PARTY_MEMBER_DISABLE = EventHandler.PARTY_MEMBER_ENABLE
+
 function EventHandler:UNIT_AURA(unit)
+	-- Boss units don't have party membership events.
+	if not self:IsVehicleAuraUpdateBlocked(unit) then
+		addon.FrameRegistry:UpdateManagedContainersVisibility(unit)
+	end
+end
+
+function EventHandler:IsVehicleAuraUpdateBlocked(unit)
 	if vehicleTransitionUnits[unit] then
-		return
+		return true
 	end
 
 	if vehicleAuraHiddenUnits[unit] then
 		if addon.Utilities:ShouldHideManagedAurasForVehicle(unit) then
-			return
+			return true
 		end
 
 		vehicleAuraHiddenUnits[unit] = nil
 	end
 
-	addon.FrameRegistry:UpdateManagedContainersVisibility(unit)
+	return false
 end
 
 function EventHandler:UNIT_ENTERING_VEHICLE(unit)
@@ -344,8 +362,8 @@ function EventHandler:UNIT_ENTERED_VEHICLE(unit)
 	end
 
 	C_Timer.After(0, function()
-		addon.FrameRegistry:UpdateManagedContainersUnit(unit)
 		vehicleTransitionUnits[unit] = nil
+		addon.FrameRegistry:UpdateManagedContainersUnit(unit)
 	end)
 end
 
@@ -353,9 +371,9 @@ EventHandler.UNIT_EXITING_VEHICLE = EventHandler.UNIT_ENTERING_VEHICLE
 
 function EventHandler:UNIT_EXITED_VEHICLE(unit)
 	C_Timer.After(0, function()
-		addon.FrameRegistry:UpdateManagedContainersUnit(unit)
 		vehicleTransitionUnits[unit] = nil
 		vehicleAuraHiddenUnits[unit] = nil
+		addon.FrameRegistry:UpdateManagedContainersUnit(unit)
 	end)
 end
 

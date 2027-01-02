@@ -50,7 +50,6 @@ function Dispels:Create(page)
 		end,
 		onChange = function()
 			addon.UpdateScheduler:Notify("dispelsSettingsChanged")
-			addon.UpdateScheduler:Notify("aurasStateChanged")
 		end,
 	})
 

@@ -147,19 +147,15 @@ end
 
 function Utilities:IsManagedAuraUnitVisible(unit)
 	local auraUnit = self:GetManagedAuraUnit(unit)
-	if not auraUnit then
+	if not auraUnit or addon.EventHandler:IsVehicleAuraUpdateBlocked(unit) then
 		return false
 	end
 
-	if auraUnit ~= unit then
-		return UnitExists(auraUnit) and UnitIsVisible(auraUnit)
-	end
-
-	if self:ShouldHideManagedAurasForVehicle(unit) then
+	if auraUnit == unit and self:ShouldHideManagedAurasForVehicle(unit) then
 		return false
 	end
 
-	return UnitExists(unit) and UnitIsVisible(unit)
+	return UnitExists(auraUnit) and UnitIsVisible(auraUnit) or false
 end
 
 function Utilities:GetGameFontNormalPath()

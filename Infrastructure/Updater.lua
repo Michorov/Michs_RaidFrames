@@ -245,31 +245,33 @@ local function BuildStateUpdater(updateReasons)
 			addon.Frames.Widgets.Texts.Away:UpdateState(frame, settings)
 		end
 
-		if updateReasons.aurasStateChanged then
+		if updateReasons.unitVisibilityChanged then
+			addon.Frames.ManagedContainers.Buffs:UpdateState(frame, settings)
+			addon.Frames.ManagedContainers.CustomBuffs:UpdateState(frame, settings)
+			addon.Frames.ManagedContainers.Debuffs:UpdateState(frame, settings)
 			addon.Frames.ManagedContainers.Dispels:UpdateState(frame, settings)
+			addon.Frames.ManagedContainers.Defensives:UpdateState(frame, settings)
+			addon.Frames.ManagedContainers.BuffOverlay:UpdateState(frame, settings)
+		end
+
+		if
+			updateReasons.unitVisibilityChanged
+			or updateReasons.statusStateChanged
+			or updateReasons.combatStarted
+			or updateReasons.combatEnded
+		then
+			addon.Frames.ManagedContainers.RaidBuffReminder:UpdateState(frame, settings)
+		end
+
+		if updateReasons.aurasStateChanged then
 			addon.Frames.Widgets.Icons.Buffs:UpdateState(frame, settings)
 			addon.Frames.Widgets.Icons.CustomBuffs:UpdateState(frame, settings)
 			addon.Frames.Widgets.Icons.Debuffs:UpdateState(frame, settings)
 			addon.Frames.Widgets.Icons.BigDefensive:UpdateState(frame, settings)
 			addon.Frames.Widgets.Bars.BuffOverlay:UpdateState(frame, settings)
-			addon.Frames.Widgets.Icons.RaidBuffReminder:UpdateState(frame, settings)
 		end
 
-		if updateReasons.unitVisibilityChanged then
-			addon.Frames.ManagedContainers.Defensives:UpdateState(frame, settings)
-		end
-
-		if updateReasons.statusStateChanged or updateReasons.outOfRangeAlphaStateChanged then
-			addon.Frames.ManagedContainers.RaidBuffReminder:UpdateState(frame, settings)
-		end
-
-		if updateReasons.combatStarted then
-			addon.Frames.ManagedContainers.RaidBuffReminder:UpdateState(frame, settings)
-			addon.Frames.Widgets.Icons.RaidBuffReminder:UpdateState(frame, settings)
-		end
-
-		if updateReasons.combatEnded then
-			addon.Frames.ManagedContainers.RaidBuffReminder:UpdateState(frame, settings)
+		if updateReasons.aurasStateChanged or updateReasons.combatStarted or updateReasons.combatEnded then
 			addon.Frames.Widgets.Icons.RaidBuffReminder:UpdateState(frame, settings)
 		end
 
