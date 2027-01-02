@@ -170,6 +170,7 @@ function EventHandler:Initialize()
 	self:RegisterEvent("PLAYER_UNGHOST")
 	self:RegisterEvent("ENCOUNTER_START")
 	self:RegisterEvent("ENCOUNTER_END")
+	self:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
 
 	self:RegisterEvent("ACTIVE_PLAYER_SPECIALIZATION_CHANGED")
 
@@ -365,14 +366,11 @@ end
 
 function EventHandler:UNIT_NAME_UPDATE(unit)
 	addon.UpdateScheduler:Notify("nameStateChanged", unit)
-
-	C_Timer.After(1, function()
-		addon.UpdateScheduler:Notify("nameStateChanged", unit)
-	end)
 end
 
 function EventHandler:UNIT_CONNECTION(unit)
 	addon.UpdateScheduler:Notify("statusStateChanged", unit)
+	addon.UpdateScheduler:Notify("nameStateChanged", unit)
 end
 
 function EventHandler:UNIT_TARGETABLE_CHANGED(unit)
@@ -385,17 +383,14 @@ function EventHandler:UNIT_TARGETABLE_CHANGED(unit)
 	addon.UpdateScheduler:Notify("outOfRangeAlphaStateChanged", unit)
 end
 
-function EventHandler:ENCOUNTER_START()
+function EventHandler:INSTANCE_ENCOUNTER_ENGAGE_UNIT()
 	for i = 1, 5 do
-		local unit = "boss" .. i
-		addon.UpdateScheduler:Notify("healthStateChanged", unit)
-		addon.UpdateScheduler:Notify("absorbsStateChanged", unit)
-		addon.UpdateScheduler:Notify("healAbsorbsStateChanged", unit)
-		addon.UpdateScheduler:Notify("nameStateChanged", unit)
-		addon.UpdateScheduler:Notify("statusStateChanged", unit)
-		addon.UpdateScheduler:Notify("aurasStateChanged", unit)
-		addon.UpdateScheduler:Notify("outOfRangeAlphaStateChanged", unit)
+		self:UNIT_TARGETABLE_CHANGED("boss" .. i)
 	end
+end
+
+function EventHandler:ENCOUNTER_START()
+	self:INSTANCE_ENCOUNTER_ENGAGE_UNIT()
 
 	C_Timer.After(0, function()
 		for i = 1, 5 do

@@ -90,19 +90,37 @@ local function StopRetry(container)
 	container.retryTicker = nil
 end
 
+local function CanRetryName(frame)
+	local unit = frame.unit
+	if not unit then
+		return false
+	end
+
+	-- Boss frames keep their unit token even after the NPC disappears.
+	if frame.frameType == "boss" then
+		return UnitExists(unit)
+	end
+
+	return frame:IsVisible()
+end
+
 local function StartRetry(frame, container)
+	if not CanRetryName(frame) then
+		StopRetry(container)
+		return
+	end
+
 	if container.retryTicker then
 		return
 	end
 
 	container.retryTicker = C_Timer.NewTicker(0.25, function()
-		local unit = frame.unit
-		if frame.widgets.texts.name ~= container or not unit then
+		if frame.widgets.texts.name ~= container or not CanRetryName(frame) then
 			StopRetry(container)
 			return
 		end
 
-		addon.UpdateScheduler:Notify("nameStateChanged", unit)
+		addon.UpdateScheduler:Notify("nameStateChanged", frame.unit)
 	end)
 end
 
@@ -191,18 +209,13 @@ function Name:UpdateState(frame, settings)
 		container.cachedName = displayName
 
 		StopRetry(container)
-	elseif rosterKey and container.cachedRosterKey == rosterKey and container.cachedName then
-		displayName = container.cachedName
-
-		StartRetry(frame, container)
 	else
 		displayName = ""
-
-		if frame.unit then
-			StartRetry(frame, container)
-		else
-			StopRetry(container)
+		if rosterKey and container.cachedRosterKey == rosterKey and container.cachedName then
+			displayName = container.cachedName
 		end
+
+		StartRetry(frame, container)
 	end
 
 	text:SetText(displayName)
