@@ -518,37 +518,26 @@ local function UpdatePartyHeaderLayout(group, settings)
 	local positionXPx = layout.positionX
 	local positionYPx = layout.positionY
 	local isHorizontal = layout.isHorizontal
-
-	if isHorizontal then
-		header:SetAttribute("point", "LEFT")
-		header:SetAttribute("xOffset", layout.spacingXUI)
-		header:SetAttribute("yOffset", 0)
-		header:SetAttribute("columnSpacing", layout.spacingXUI)
-		header:SetAttribute("columnAnchorPoint", "LEFT")
-	else
-		header:SetAttribute("point", "TOP")
-		header:SetAttribute("xOffset", 0)
-		header:SetAttribute("yOffset", -layout.spacingYUI)
-	end
-
-	header:SetAttribute("frameWidth", addon.Utilities:ToUI(frameWidthPx))
-	header:SetAttribute("frameHeight", addon.Utilities:ToUI(frameHeightPx))
+	local point = isHorizontal and "LEFT" or "TOP"
+	local directionChanged = header:GetAttribute("point") ~= point
+	local frameWidth = addon.Utilities:ToUI(frameWidthPx)
+	local frameHeight = addon.Utilities:ToUI(frameHeightPx)
 
 	for i = 1, 5 do
 		local child = header:GetAttribute("child" .. i)
 		if child then
-			child:ClearAllPoints()
+			if directionChanged then
+				child:ClearAllPoints()
+			end
+			child:SetSize(frameWidth, frameHeight)
 		end
 	end
 
-	header:SetAttribute("unitsPerColumn", isHorizontal and 1 or 5)
-
-	for i = 1, 5 do
-		local child = header:GetAttribute("child" .. i)
-		if child then
-			child:SetSize(addon.Utilities:ToUI(frameWidthPx), addon.Utilities:ToUI(frameHeightPx))
-		end
-	end
+	header:SetAttribute("point", point)
+	header:SetAttribute("xOffset", isHorizontal and layout.spacingXUI or 0)
+	header:SetAttribute("yOffset", isHorizontal and 0 or -layout.spacingYUI)
+	header:SetAttribute("frameWidth", frameWidth)
+	header:SetAttribute("frameHeight", frameHeight)
 
 	if isHorizontal then
 		local totalWidthPx = (5 * frameWidthPx) + (4 * spacingXPx)
