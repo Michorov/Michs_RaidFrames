@@ -23,7 +23,6 @@ local function CreateUnitEventTrackers()
 		frame:RegisterUnitEvent("PLAYER_FLAGS_CHANGED", unit)
 		frame:RegisterUnitEvent("UNIT_IN_RANGE_UPDATE", unit)
 		frame:RegisterUnitEvent("UNIT_PHASE", unit)
-		frame:RegisterUnitEvent("UNIT_FACTION", unit)
 		frame:RegisterUnitEvent("UNIT_MAXHEALTH", unit)
 		frame:RegisterUnitEvent("UNIT_HEALTH", unit)
 		frame:RegisterUnitEvent("UNIT_ABSORB_AMOUNT_CHANGED", unit)
@@ -269,10 +268,6 @@ end
 
 function EventHandler:UNIT_PHASE(unit)
 	addon.UpdateScheduler:Notify("outOfRangeAlphaStateChanged", unit)
-end
-
-function EventHandler:UNIT_FACTION(unit)
-	addon.FrameRegistry:UpdateManagedContainersVisibility(unit)
 end
 
 function EventHandler:UNIT_THREAT_SITUATION_UPDATE(unit)

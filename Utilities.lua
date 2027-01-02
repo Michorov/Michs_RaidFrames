@@ -5,7 +5,6 @@ addon.Utilities = Utilities
 
 local UnitExists = UnitExists
 local UnitIsVisible = UnitIsVisible
-local UnitCanAssist = UnitCanAssist
 local UnitInVehicle = UnitInVehicle
 local UnitTargetsVehicleInRaidUI = UnitTargetsVehicleInRaidUI
 local issecretvalue = issecretvalue
@@ -157,10 +156,6 @@ function Utilities:IsManagedAuraUnitVisible(unit)
 	end
 
 	if self:ShouldHideManagedAurasForVehicle(unit) then
-		return false
-	end
-
-	if not UnitCanAssist("player", unit) then
 		return false
 	end
 
